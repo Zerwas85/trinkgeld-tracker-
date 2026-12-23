@@ -11,7 +11,6 @@
       --panel-2: #1c1c22;
       --border: #2c181d;
       --red: #dc2626;
-      --red-dark: #7f1d1d;
       --green: #16a34a;
       --yellow: #eab308;
       --text: #f4f4f5;
@@ -47,14 +46,10 @@
     }
 
     h1 { margin: 0 0 4px; font-size: 1.35rem; }
-    h2 { margin: 0 0 12px; font-size: 1.05rem; color: #fca5a5; }
+    h2 { margin: 16px 0 10px; font-size: 1.05rem; color: #fca5a5; }
     .sub { color: var(--muted); font-size: 0.88rem; }
 
-    .tabs {
-      display: flex;
-      gap: 8px;
-      margin: 14px 0;
-    }
+    .tabs { display: flex; gap: 8px; margin: 14px 0; }
     .tab {
       border: 1px solid var(--border);
       background: var(--panel-2);
@@ -64,11 +59,7 @@
       cursor: pointer;
       font-weight: 600;
     }
-    .tab.active {
-      background: var(--red);
-      border-color: var(--red);
-      color: #fff;
-    }
+    .tab.active { background: var(--red); border-color: var(--red); color: #fff; }
 
     .entry-bar {
       display: flex;
@@ -90,18 +81,8 @@
       padding: 8px 10px;
       font-size: 0.95rem;
     }
-    .btn-red {
-      background: var(--red);
-      border-color: var(--red);
-      color: #fff;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-ghost {
-      background: var(--panel-2);
-      cursor: pointer;
-      font-weight: 600;
-    }
+    .btn-red { background: var(--red); border-color: var(--red); color: #fff; font-weight: 700; cursor: pointer; }
+    .btn-ghost { background: var(--panel-2); cursor: pointer; font-weight: 600; }
 
     .day-list { display: flex; flex-direction: column; gap: 8px; }
     .day-row {
@@ -109,86 +90,33 @@
       border: 1px solid var(--border);
       border-radius: 11px;
       padding: 10px 12px;
+      cursor: pointer;
     }
-    .day-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-    .badge {
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-    }
+    .day-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
     .ok { background: rgba(22, 163, 74, 0.2); color: #86efac; border: 1px solid rgba(22,163,74,0.45); }
     .low { background: rgba(220, 38, 38, 0.2); color: #fca5a5; border: 1px solid rgba(220,38,38,0.45); }
 
-    .bar-wrap {
-      width: 100%;
-      height: 8px;
-      background: #0b0b0e;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .bar-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #991b1b, #ef4444);
-      transition: width 0.2s ease;
-    }
-    .bar-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 4px;
-    }
+    .bar-wrap { width: 100%; height: 8px; background: #0b0b0e; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #991b1b, #ef4444); transition: width 0.2s ease; }
+    .bar-meta { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
 
-    .blocks {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-      gap: 8px;
-      margin-top: 14px;
-    }
-    .block {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-    }
+    .blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 10px; }
+    .block { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
     .block.full { border-color: rgba(22,163,74,0.5); }
 
-    .ampel {
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 12px;
-      border: 1px solid transparent;
-    }
+    .ampel { border-radius: 12px; padding: 14px; margin-bottom: 12px; border: 1px solid transparent; }
     .ampel.red { background: rgba(127, 29, 29, 0.35); border-color: #ef4444; }
     .ampel.yellow { background: rgba(161, 98, 7, 0.3); border-color: #eab308; }
     .ampel.green { background: rgba(20, 83, 45, 0.35); border-color: #22c55e; }
     .big-num { font-size: 1.9rem; font-weight: 800; }
 
     .stack { display: flex; flex-direction: column; gap: 8px; }
-    details {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 12px;
-    }
+    details { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; }
     summary { cursor: pointer; font-weight: 700; }
-    .archive-item {
-      display: flex;
-      justify-content: space-between;
-      padding: 4px 0;
-      border-bottom: 1px dashed #2a2a33;
-      font-size: 0.9rem;
-    }
+    .archive-item { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #2a2a33; font-size: 0.9rem; }
     .archive-item:last-child { border-bottom: none; }
-    .status-line { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
-    .row-actions button { padding: 4px 8px; font-size: 0.8rem; }
+    .status-line { font-size: 0.82rem; color: var(--muted); margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -245,6 +173,7 @@
         </div>
         <button class="btn-ghost" onclick="exportBackup()">Backup (.json) speichern</button>
         <button class="btn-ghost" onclick="document.getElementById('backupInput').click()">Backup laden</button>
+        <button class="btn-ghost" onclick="resetToCleanDefaults()">Auf Ausgangsstand zurücksetzen</button>
         <input id="backupInput" type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
       </div>
 
@@ -253,11 +182,13 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v1";
+    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v2";
 
-    // Optional: Hier später eigene Firebase/Cloud-Config einhängen, falls gewünscht.
+    // Basis vor Dezember 2026: 1.600 € (16 volle 100-€-Blöcke: Jan 2026 – Apr 2027)
+    // Mit den Dezember-Tagen bis 22.12. (93 €) ergibt das exakt 1.693 € -> 93/100 im aktuellen Block (noch 7 € Rest).
     const DEFAULT_STATE = {
-      transferredFrom2026: 1400, // Stand bis einschl. Februar-Überweisungen aus PDF-Kontext
+      transferredFrom2026: 1400,
+      preDec2026BlocksTotal: 1600,
       archive: {
         "2023": {
           "Januar": [["01.01.2023", 5], ["04.01.2023", 8], ["05.01.2023", 7], ["06.01.2023", 4], ["07.01.2023", 2]],
@@ -273,9 +204,6 @@
           "Januar–November": [["Hinweis", "Historische 2026-Einträge in 100-€-Blöcken verrechnet"]]
         }
       },
-      // Basis vor Dezember 2026: 1.596 € (damit 1.596 + 97 aus Dez = 1.693 € -> Juni 2027 bei 93/100 bzw. mit Start-Übertrag anpassbar)
-      preDec2026BlocksTotal: 1597,
-      // Nur tatsächlich gearbeitete Tage im Dezember 2026 (keine leeren Kalendertage)
       dec2026: {
         "01": 13,
         "02": 10,
@@ -299,18 +227,33 @@
 
     let state = loadState();
 
+    function cloneDefaults() {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_STATE);
-        return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+        if (!raw) return cloneDefaults();
+        const parsed = JSON.parse(raw);
+        return {
+          ...cloneDefaults(),
+          ...parsed,
+          dec2026: { ...(parsed.dec2026 || {}) }
+        };
       } catch {
-        return structuredClone(DEFAULT_STATE);
+        return cloneDefaults();
       }
     }
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function resetToCleanDefaults() {
+      state = cloneDefaults();
+      saveState();
+      render();
     }
 
     function initControls() {
@@ -332,7 +275,7 @@
         const opt = document.createElement("option");
         opt.value = String(eur);
         opt.textContent = `${eur} €`;
-        if (eur === 1) opt.selected = true;
+        if (eur === 13) opt.selected = true;
         amountSelect.appendChild(opt);
       }
 
@@ -386,17 +329,20 @@
       const daysContainer = document.getElementById("currentDays");
       const entries = Object.entries(state.dec2026).sort((a, b) => a[0].localeCompare(b[0]));
 
-      let runningTotal = state.preDec2026BlocksTotal;
+      let runningTotal = Number(state.preDec2026BlocksTotal) || 0;
       daysContainer.innerHTML = "";
 
       if (entries.length === 0) {
         daysContainer.innerHTML = `<div class="sub">Noch keine Arbeitstage im Dezember 2026 eingetragen.</div>`;
       }
 
-      for (const [day, eur] of entries) {
+      for (const [day, rawEur] of entries) {
+        const eur = Math.max(0, Math.round(Number(rawEur) || 0));
         runningTotal += eur;
-        const blockProgress = runningTotal % 100;
-        const pct = blockProgress === 0 && runningTotal > 0 ? 100 : blockProgress;
+
+        const mod = runningTotal % 100;
+        const pct = mod === 0 && runningTotal > 0 ? 100 : mod;
+        const remaining = pct === 100 ? 0 : 100 - pct;
         const isGoal = eur >= 5;
 
         const row = document.createElement("div");
@@ -411,7 +357,7 @@
           </div>
           <div class="bar-meta">
             <span>Nächster 100-€-Block: ${pct}%</span>
-            <span>Noch ${pct === 100 ? 0 : 100 - pct} €</span>
+            <span>Noch ${remaining} €</span>
           </div>
         `;
         row.addEventListener("click", () => {
@@ -421,7 +367,6 @@
         daysContainer.appendChild(row);
       }
 
-      // 100-€-Blöcke ab Januar 2026
       const total2026 = runningTotal;
       const fullBlocks = Math.floor(total2026 / 100);
       const remainder = total2026 % 100;
@@ -446,8 +391,7 @@
         blocksGrid.appendChild(card);
       });
 
-      // Konto-Ampel (Rot > 150 €, Gelb 1–150 €, Grün <= 0 €)
-      const backlog = total2026 - state.transferredFrom2026;
+      const backlog = total2026 - (Number(state.transferredFrom2026) || 0);
       const ampel = document.getElementById("ampelBox");
       const valEl = document.getElementById("backlogValue");
       const hintEl = document.getElementById("ampelHint");
@@ -517,7 +461,11 @@
       reader.onload = () => {
         try {
           const parsed = JSON.parse(String(reader.result));
-          state = { ...structuredClone(DEFAULT_STATE), ...parsed };
+          state = {
+            ...cloneDefaults(),
+            ...parsed,
+            dec2026: { ...(parsed.dec2026 || {}) }
+          };
           saveState();
           render();
         } catch {
