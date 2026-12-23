@@ -182,13 +182,13 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v2";
+    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v3";
 
-    // Basis vor Dezember 2026: 1.600 € (16 volle 100-€-Blöcke: Jan 2026 – Apr 2027)
-    // Mit den Dezember-Tagen bis 22.12. (93 €) ergibt das exakt 1.693 € -> 93/100 im aktuellen Block (noch 7 € Rest).
+    // Basis vor Dezember 2026: 1.579 €
+    // Mit den Dezember-Tagen bis 21.12. (117 €) ergibt das 1.696 € -> exakt 96/100 am 21.12. (Noch 4 €).
     const DEFAULT_STATE = {
       transferredFrom2026: 1400,
-      preDec2026BlocksTotal: 1600,
+      preDec2026BlocksTotal: 1579,
       archive: {
         "2023": {
           "Januar": [["01.01.2023", 5], ["04.01.2023", 8], ["05.01.2023", 7], ["06.01.2023", 4], ["07.01.2023", 2]],
@@ -221,7 +221,8 @@
         "19": 5,
         "20": 0,
         "21": 2,
-        "22": 1
+        "22": 1,
+        "23": 13
       }
     };
 
