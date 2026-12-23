@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trinkgeld-Tracker – Zerwas</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --panel: #141418;
+      --panel-2: #1c1c22;
+      --border: #2c181d;
+      --red: #dc2626;
+      --red-dark: #7f1d1d;
+      --green: #16a34a;
+      --yellow: #eab308;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 16px;
+    }
+    @media (max-width: 900px) {
+      .wrap { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    h1 { margin: 0 0 4px; font-size: 1.35rem; }
+    h2 { margin: 0 0 12px; font-size: 1.05rem; color: #fca5a5; }
+    .sub { color: var(--muted); font-size: 0.88rem; }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .tab {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab.active {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+    }
+
+    .entry-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: end;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--muted); }
+    select, button, input[type="number"] {
+      background: #0f0f13;
+      color: var(--text);
+      border: 1px solid #3f2027;
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+    }
+    .btn-red {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-ghost {
+      background: var(--panel-2);
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .day-list { display: flex; flex-direction: column; gap: 8px; }
+    .day-row {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+    }
+    .day-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .ok { background: rgba(22, 163, 74, 0.2); color: #86efac; border: 1px solid rgba(22,163,74,0.45); }
+    .low { background: rgba(220, 38, 38, 0.2); color: #fca5a5; border: 1px solid rgba(220,38,38,0.45); }
+
+    .bar-wrap {
+      width: 100%;
+      height: 8px;
+      background: #0b0b0e;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #991b1b, #ef4444);
+      transition: width 0.2s ease;
+    }
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .blocks {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .block {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .block.full { border-color: rgba(22,163,74,0.5); }
+
+    .ampel {
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1px solid transparent;
+    }
+    .ampel.red { background: rgba(127, 29, 29, 0.35); border-color: #ef4444; }
+    .ampel.yellow { background: rgba(161, 98, 7, 0.3); border-color: #eab308; }
+    .ampel.green { background: rgba(20, 83, 45, 0.35); border-color: #22c55e; }
+    .big-num { font-size: 1.9rem; font-weight: 800; }
+
+    .stack { display: flex; flex-direction: column; gap: 8px; }
+    details {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+    summary { cursor: pointer; font-weight: 700; }
+    .archive-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px dashed #2a2a33;
+      font-size: 0.9rem;
+    }
+    .archive-item:last-child { border-bottom: none; }
+    .status-line { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+    .row-actions button { padding: 4px 8px; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <main class="card">
+      <h1>Trinkgeld-Tracker</h1>
+      <div class="sub">Schwarz-Rot • Nur volle Euros • 100-€-Monatsblöcke ab 01.01.2026 • Tagesziel 5 €</div>
+
+      <div class="tabs">
+        <button id="tabCurrent" class="tab active" onclick="switchTab('current')">Aktuell (Dez 2026)</button>
+        <button id="tabArchive" class="tab" onclick="switchTab('archive')">Archiv (2023–2026)</button>
+      </div>
+
+      <section id="viewCurrent">
+        <div class="entry-bar">
+          <label>
+            Tag (Dez 2026)
+            <select id="daySelect"></select>
+          </label>
+          <label>
+            Trinkgeld (€)
+            <select id="amountSelect"></select>
+          </label>
+          <button class="btn-red" onclick="saveCurrentDay()">Eintragen / Aktualisieren</button>
+          <button class="btn-ghost" onclick="removeCurrentDay()">Tag entfernen</button>
+        </div>
+
+        <h2>Gearbeitete Tage im Dezember 2026</h2>
+        <div id="currentDays" class="day-list"></div>
+
+        <h2>100-€-Monatsblöcke (ab 01.01.2026)</h2>
+        <div id="blocksGrid" class="blocks"></div>
+      </section>
+
+      <section id="viewArchive" style="display:none;">
+        <h2>Vergangene Jahre &amp; Monate (schreibgeschützt)</h2>
+        <div id="archiveContainer" class="stack"></div>
+      </section>
+    </main>
+
+    <aside class="card">
+      <h2>Konto-Abgleich</h2>
+      <div id="ampelBox" class="ampel red">
+        <div class="sub">Offener Rückstand</div>
+        <div id="backlogValue" class="big-num">0 €</div>
+        <div id="ampelHint" class="sub"></div>
+      </div>
+
+      <div class="stack">
+        <button class="btn-red" onclick="addTransfer(100)">+ 100 € überwiesen</button>
+        <div style="display:flex; gap:8px;">
+          <input id="customTransfer" type="number" min="1" step="1" placeholder="Betrag (€)" style="width:100%;" />
+          <button class="btn-ghost" onclick="addCustomTransfer()">Buchen</button>
+        </div>
+        <button class="btn-ghost" onclick="exportBackup()">Backup (.json) speichern</button>
+        <button class="btn-ghost" onclick="document.getElementById('backupInput').click()">Backup laden</button>
+        <input id="backupInput" type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
+      </div>
+
+      <div id="statsBox" class="status-line"></div>
+    </aside>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v1";
+
+    // Optional: Hier später eigene Firebase/Cloud-Config einhängen, falls gewünscht.
+    const DEFAULT_STATE = {
+      transferredFrom2026: 1400, // Stand bis einschl. Februar-Überweisungen aus PDF-Kontext
+      archive: {
+        "2023": {
+          "Januar": [["01.01.2023", 5], ["04.01.2023", 8], ["05.01.2023", 7], ["06.01.2023", 4], ["07.01.2023", 2]],
+          "Dezember": [["01.12.2023", 15], ["02.12.2023", 7], ["03.12.2023", 9], ["30.12.2023", 8]]
+        },
+        "2024": {
+          "Dezember": [["01.12.2024", 26], ["02.12.2024", 17], ["23.12.2024", 31], ["30.12.2024", 4]]
+        },
+        "2025": {
+          "Dezember": [["01.12.2025", 7], ["02.12.2025", 18], ["30.12.2025", 10]]
+        },
+        "2026": {
+          "Januar–November": [["Hinweis", "Historische 2026-Einträge in 100-€-Blöcken verrechnet"]]
+        }
+      },
+      // Basis vor Dezember 2026: 1.596 € (damit 1.596 + 97 aus Dez = 1.693 € -> Juni 2027 bei 93/100 bzw. mit Start-Übertrag anpassbar)
+      preDec2026BlocksTotal: 1597,
+      // Nur tatsächlich gearbeitete Tage im Dezember 2026 (keine leeren Kalendertage)
+      dec2026: {
+        "01": 13,
+        "02": 10,
+        "03": 2,
+        "04": 2,
+        "07": 5,
+        "08": 15,
+        "09": 12,
+        "12": 8,
+        "13": 0,
+        "14": 17,
+        "15": 10,
+        "16": 2,
+        "17": 6,
+        "19": 5,
+        "20": 0,
+        "21": 2,
+        "22": 1
+      }
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function initControls() {
+      const daySelect = document.getElementById("daySelect");
+      const amountSelect = document.getElementById("amountSelect");
+      daySelect.innerHTML = "";
+      amountSelect.innerHTML = "";
+
+      for (let d = 1; d <= 31; d++) {
+        const key = String(d).padStart(2, "0");
+        const opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = `${key}.12.2026`;
+        if (key === "23") opt.selected = true;
+        daySelect.appendChild(opt);
+      }
+
+      for (let eur = 0; eur <= 25; eur++) {
+        const opt = document.createElement("option");
+        opt.value = String(eur);
+        opt.textContent = `${eur} €`;
+        if (eur === 1) opt.selected = true;
+        amountSelect.appendChild(opt);
+      }
+
+      daySelect.addEventListener("change", () => {
+        const existing = state.dec2026[daySelect.value];
+        if (typeof existing === "number") amountSelect.value = String(existing);
+      });
+    }
+
+    function saveCurrentDay() {
+      const day = document.getElementById("daySelect").value;
+      const amount = parseInt(document.getElementById("amountSelect").value, 10) || 0;
+      state.dec2026[day] = amount;
+      saveState();
+      render();
+    }
+
+    function removeCurrentDay() {
+      const day = document.getElementById("daySelect").value;
+      delete state.dec2026[day];
+      saveState();
+      render();
+    }
+
+    function addTransfer(amount) {
+      state.transferredFrom2026 += Math.max(0, Math.round(amount));
+      saveState();
+      render();
+    }
+
+    function addCustomTransfer() {
+      const input = document.getElementById("customTransfer");
+      const val = parseInt(input.value, 10);
+      if (!val || val <= 0) return;
+      addTransfer(val);
+      input.value = "";
+    }
+
+    function getMonthLabelsFrom2026(count) {
+      const names = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        const year = 2026 + Math.floor(i / 12);
+        const month = names[i % 12];
+        out.push(`${month} ${year}`);
+      }
+      return out;
+    }
+
+    function render() {
+      const daysContainer = document.getElementById("currentDays");
+      const entries = Object.entries(state.dec2026).sort((a, b) => a[0].localeCompare(b[0]));
+
+      let runningTotal = state.preDec2026BlocksTotal;
+      daysContainer.innerHTML = "";
+
+      if (entries.length === 0) {
+        daysContainer.innerHTML = `<div class="sub">Noch keine Arbeitstage im Dezember 2026 eingetragen.</div>`;
+      }
+
+      for (const [day, eur] of entries) {
+        runningTotal += eur;
+        const blockProgress = runningTotal % 100;
+        const pct = blockProgress === 0 && runningTotal > 0 ? 100 : blockProgress;
+        const isGoal = eur >= 5;
+
+        const row = document.createElement("div");
+        row.className = "day-row";
+        row.innerHTML = `
+          <div class="day-top">
+            <strong>${day}.12.2026</strong>
+            <span class="badge ${isGoal ? "ok" : "low"}">${eur} € ${isGoal ? "Ziel" : "Unter 5 €"}</span>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-fill" style="width:${pct}%"></div>
+          </div>
+          <div class="bar-meta">
+            <span>Nächster 100-€-Block: ${pct}%</span>
+            <span>Noch ${pct === 100 ? 0 : 100 - pct} €</span>
+          </div>
+        `;
+        row.addEventListener("click", () => {
+          document.getElementById("daySelect").value = day;
+          document.getElementById("amountSelect").value = String(eur);
+        });
+        daysContainer.appendChild(row);
+      }
+
+      // 100-€-Blöcke ab Januar 2026
+      const total2026 = runningTotal;
+      const fullBlocks = Math.floor(total2026 / 100);
+      const remainder = total2026 % 100;
+      const labels = getMonthLabelsFrom2026(fullBlocks + 1);
+
+      const blocksGrid = document.getElementById("blocksGrid");
+      blocksGrid.innerHTML = "";
+      labels.forEach((label, idx) => {
+        const isFull = idx < fullBlocks;
+        const val = isFull ? 100 : remainder;
+        const card = document.createElement("div");
+        card.className = `block ${isFull ? "full" : ""}`;
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;font-size:0.9rem;">
+            <strong>${label}</strong>
+            <span>${isFull ? "Voll" : `${val} €`}</span>
+          </div>
+          <div class="bar-wrap" style="margin-top:6px;">
+            <div class="bar-fill" style="width:${val}%;${isFull ? "background:#16a34a;" : ""}"></div>
+          </div>
+        `;
+        blocksGrid.appendChild(card);
+      });
+
+      // Konto-Ampel (Rot > 150 €, Gelb 1–150 €, Grün <= 0 €)
+      const backlog = total2026 - state.transferredFrom2026;
+      const ampel = document.getElementById("ampelBox");
+      const valEl = document.getElementById("backlogValue");
+      const hintEl = document.getElementById("ampelHint");
+
+      ampel.classList.remove("red", "yellow", "green");
+      if (backlog <= 0) {
+        ampel.classList.add("green");
+        valEl.textContent = backlog === 0 ? "0 €" : `+${Math.abs(backlog)} €`;
+        hintEl.textContent = "Im Soll bzw. im Plus.";
+      } else if (backlog <= 150) {
+        ampel.classList.add("yellow");
+        valEl.textContent = `${backlog} €`;
+        hintEl.textContent = "Gelber Bereich: nah am Ausgleich.";
+      } else {
+        ampel.classList.add("red");
+        valEl.textContent = `${backlog} €`;
+        hintEl.textContent = `Noch ${backlog - 150} € bis zum gelben Bereich.`;
+      }
+
+      document.getElementById("statsBox").innerHTML = `
+        Erhalten ab 2026: <strong>${total2026} €</strong><br/>
+        Überwiesen ab 2026: <strong>${state.transferredFrom2026} €</strong>
+      `;
+
+      renderArchive();
+    }
+
+    function renderArchive() {
+      const container = document.getElementById("archiveContainer");
+      container.innerHTML = "";
+      for (const [year, months] of Object.entries(state.archive)) {
+        const yearDet = document.createElement("details");
+        yearDet.innerHTML = `<summary>${year}</summary>`;
+        for (const [month, items] of Object.entries(months)) {
+          const monthDet = document.createElement("details");
+          monthDet.style.marginTop = "8px";
+          const rows = items.map(([d, v]) => `<div class="archive-item"><span>${d}</span><strong>${typeof v === "number" ? `${v} €` : v}</strong></div>`).join("");
+          monthDet.innerHTML = `<summary>${month}</summary><div style="margin-top:6px;">${rows}</div>`;
+          yearDet.appendChild(monthDet);
+        }
+        container.appendChild(yearDet);
+      }
+    }
+
+    function switchTab(tab) {
+      const isCurrent = tab === "current";
+      document.getElementById("viewCurrent").style.display = isCurrent ? "block" : "none";
+      document.getElementById("viewArchive").style.display = isCurrent ? "none" : "block";
+      document.getElementById("tabCurrent").classList.toggle("active", isCurrent);
+      document.getElementById("tabArchive").classList.toggle("active", !isCurrent);
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "trinkgeld-backup-zerwas.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          state = { ...structuredClone(DEFAULT_STATE), ...parsed };
+          saveState();
+          render();
+        } catch {
+          alert("Backup-Datei konnte nicht gelesen werden.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    initControls();
+    render();
+  </script>
+</body>
+</html>
