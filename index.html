@@ -123,7 +123,7 @@
   <div class="wrap">
     <main class="card">
       <h1>Trinkgeld-Tracker</h1>
-      <div class="sub">Schwarz-Rot • Nur volle Euros • 100-€-Monatsblöcke ab 01.01.2026 • Tagesziel 5 €</div>
+      <div class="sub">Schwarz-Rot • Nur volle Euros • Aufwärts bis 100 € • Tagesziel 5 €</div>
 
       <div class="tabs">
         <button id="tabCurrent" class="tab active" onclick="switchTab('current')">Aktuell (Dez 2026)</button>
@@ -182,10 +182,8 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v3";
+    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v4";
 
-    // Basis vor Dezember 2026: 1.579 €
-    // Mit den Dezember-Tagen bis 21.12. (117 €) ergibt das 1.696 € -> exakt 96/100 am 21.12. (Noch 4 €).
     const DEFAULT_STATE = {
       transferredFrom2026: 1400,
       preDec2026BlocksTotal: 1579,
@@ -342,8 +340,8 @@
         runningTotal += eur;
 
         const mod = runningTotal % 100;
-        const pct = mod === 0 && runningTotal > 0 ? 100 : mod;
-        const remaining = pct === 100 ? 0 : 100 - pct;
+        const inBlock = mod === 0 && runningTotal > 0 ? 100 : mod;
+        const remaining = 100 - inBlock;
         const isGoal = eur >= 5;
 
         const row = document.createElement("div");
@@ -351,14 +349,14 @@
         row.innerHTML = `
           <div class="day-top">
             <strong>${day}.12.2026</strong>
-            <span class="badge ${isGoal ? "ok" : "low"}">${eur} € ${isGoal ? "Ziel" : "Unter 5 €"}</span>
+            <span class="badge ${isGoal ? "ok" : "low"}">+${eur} € ${isGoal ? "Ziel" : "Unter 5 €"}</span>
           </div>
           <div class="bar-wrap">
-            <div class="bar-fill" style="width:${pct}%"></div>
+            <div class="bar-fill" style="width:${inBlock}%"></div>
           </div>
           <div class="bar-meta">
-            <span>Nächster 100-€-Block: ${pct}%</span>
-            <span>Noch ${remaining} €</span>
+            <span>Im Block: <strong>${inBlock} / 100 €</strong> (${inBlock}%)</span>
+            <span>Rest bis 100 €: ${remaining} €</span>
           </div>
         `;
         row.addEventListener("click", () => {
@@ -383,7 +381,7 @@
         card.innerHTML = `
           <div style="display:flex;justify-content:space-between;font-size:0.9rem;">
             <strong>${label}</strong>
-            <span>${isFull ? "Voll" : `${val} €`}</span>
+            <span>${isFull ? "100 / 100 €" : `${val} / 100 €`}</span>
           </div>
           <div class="bar-wrap" style="margin-top:6px;">
             <div class="bar-fill" style="width:${val}%;${isFull ? "background:#16a34a;" : ""}"></div>
@@ -413,7 +411,7 @@
       }
 
       document.getElementById("statsBox").innerHTML = `
-        Erhalten ab 2026: <strong>${total2026} €</strong><br/>
+        Gesamt ab 2026: <strong>${total2026} €</strong><br/>
         Überwiesen ab 2026: <strong>${state.transferredFrom2026} €</strong>
       `;
 
