@@ -110,18 +110,30 @@
     .ampel.red { background: rgba(127, 29, 29, 0.35); border-color: #ef4444; }
     .ampel.yellow { background: rgba(161, 98, 7, 0.3); border-color: #eab308; }
     .ampel.green { background: rgba(20, 83, 45, 0.35); border-color: #22c55e; }
-    .big-num { font-size: 1.9rem; font-weight: 800; }
+    .open-summary { font-size: 1.05rem; font-weight: 800; }
 
     .month-chips {
       display: flex;
       flex-wrap: wrap;
-      gap: 5px;
+      gap: 6px;
       margin-top: 10px;
+    }
+    .month-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.1;
+    }
+    .month-rate {
+      font-size: 0.58rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+      letter-spacing: 0.02em;
     }
     .month-chip {
       font-size: 0.72rem;
       font-weight: 700;
-      padding: 2px 7px;
+      padding: 3px 7px;
       border-radius: 6px;
       border: 1px solid transparent;
     }
@@ -201,9 +213,7 @@
     <aside class="card">
       <h2>Konto-Abgleich</h2>
       <div id="ampelBox" class="ampel red">
-        <div class="sub">Rückstand</div>
-        <div id="backlogValue" class="big-num">0 €</div>
-        <div id="ampelHint" class="sub"></div>
+        <div id="openMonthsSummary" class="open-summary">0 offen</div>
         <div id="monthChips" class="month-chips"></div>
       </div>
 
@@ -224,7 +234,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v9";
+    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v10";
 
     const DEFAULT_STATE = {
       transferredFrom2026: 1400,
@@ -484,36 +494,36 @@
       });
 
       const transferred = Number(state.transferredFrom2026) || 0;
-      const backlog = runningTotal - transferred;
+      const paidBlocks = Math.floor(transferred / 100);
+      const completedMonths = labels.slice(0, -1);
+      const openMonthsCount = Math.max(0, completedMonths.length - paidBlocks);
+
       const ampel = document.getElementById("ampelBox");
-      const valEl = document.getElementById("backlogValue");
-      const hintEl = document.getElementById("ampelHint");
+      const summaryEl = document.getElementById("openMonthsSummary");
 
       ampel.classList.remove("red", "yellow", "green");
-      if (backlog <= 0) {
+      if (openMonthsCount === 0) {
         ampel.classList.add("green");
-        valEl.textContent = backlog === 0 ? "0 €" : `+${Math.abs(backlog)} €`;
-        hintEl.textContent = "0 €";
-      } else if (backlog <= 150) {
+        summaryEl.textContent = "0 offen";
+      } else if (openMonthsCount <= 2) {
         ampel.classList.add("yellow");
-        valEl.textContent = `${backlog} €`;
-        hintEl.textContent = "≤ 150 €";
+        summaryEl.textContent = `${openMonthsCount} offen`;
       } else {
         ampel.classList.add("red");
-        valEl.textContent = `${backlog} €`;
-        hintEl.textContent = `${backlog - 150} €`;
+        summaryEl.textContent = `${openMonthsCount} offen`;
       }
 
-      // Monats-Kästchen im großen Rückstandsfeld (grün = überwiesen, rot = offen)
-      const paidBlocks = Math.floor(transferred / 100);
       const chipsEl = document.getElementById("monthChips");
       chipsEl.innerHTML = "";
-      labels.slice(0, -1).forEach((item, idx) => {
+      completedMonths.forEach((item, idx) => {
         const isPaid = idx < paidBlocks;
-        const chip = document.createElement("span");
-        chip.className = `month-chip ${isPaid ? "paid" : "open"}`;
-        chip.textContent = item.short;
-        chipsEl.appendChild(chip);
+        const tile = document.createElement("div");
+        tile.className = "month-tile";
+        tile.innerHTML = `
+          <span class="month-rate">100 €</span>
+          <span class="month-chip ${isPaid ? "paid" : "open"}">${item.short}</span>
+        `;
+        chipsEl.appendChild(tile);
       });
 
       document.getElementById("statsBox").innerHTML = `
