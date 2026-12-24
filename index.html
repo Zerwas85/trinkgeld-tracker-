@@ -93,7 +93,7 @@
       cursor: pointer;
     }
     .day-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
-    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .amount-pill { padding: 2px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; }
     .ok { background: rgba(22, 163, 74, 0.2); color: #86efac; border: 1px solid rgba(22,163,74,0.45); }
     .low { background: rgba(220, 38, 38, 0.2); color: #fca5a5; border: 1px solid rgba(220,38,38,0.45); }
 
@@ -130,7 +130,7 @@
   <div class="wrap">
     <main class="card">
       <h1>Trinkgeld-Tracker</h1>
-      <div class="sub">Schwarz-Rot • Nur volle Euros • Kompaktansicht • Tagesziel 5 €</div>
+      <div class="sub">Schwarz-Rot • Nur volle Euros • Kompaktansicht</div>
 
       <div class="tabs">
         <button id="tabCurrent" class="tab active" onclick="switchTab('current')">Aktuell (Dez 2026)</button>
@@ -151,25 +151,25 @@
           <button class="btn-ghost" onclick="removeCurrentDay()">Tag entfernen</button>
         </div>
 
-        <h2>Letzte 4 gearbeitete Tage</h2>
+        <h2>Letzte 4 Tage</h2>
         <div id="recentDays" class="day-list"></div>
 
         <details id="olderDaysDetails">
-          <summary id="olderDaysSummary">Ältere Tage anzeigen</summary>
+          <summary id="olderDaysSummary">Ältere Tage</summary>
           <div id="olderDays" class="day-list" style="margin-top:10px;"></div>
         </details>
 
-        <h2>Aktueller 100-€-Block</h2>
+        <h2>Aktueller Block</h2>
         <div id="activeBlockBox"></div>
 
         <details id="pastBlocksDetails">
-          <summary id="pastBlocksSummary">Bisherige 100-€-Blöcke anzeigen</summary>
+          <summary id="pastBlocksSummary">Bisherige Blöcke</summary>
           <div id="pastBlocksGrid" class="blocks"></div>
         </details>
       </section>
 
       <section id="viewArchive" style="display:none;">
-        <h2>Vergangene Jahre &amp; Monate (schreibgeschützt)</h2>
+        <h2>Archiv</h2>
         <div id="archiveContainer" class="stack"></div>
       </section>
     </main>
@@ -177,20 +177,20 @@
     <aside class="card">
       <h2>Konto-Abgleich</h2>
       <div id="ampelBox" class="ampel red">
-        <div class="sub">Offener Rückstand</div>
+        <div class="sub">Rückstand</div>
         <div id="backlogValue" class="big-num">0 €</div>
         <div id="ampelHint" class="sub"></div>
       </div>
 
       <div class="stack">
-        <button class="btn-red" onclick="addTransfer(100)">+ 100 € überwiesen</button>
+        <button class="btn-red" onclick="addTransfer(100)">+ 100 €</button>
         <div style="display:flex; gap:8px;">
-          <input id="customTransfer" type="number" min="1" step="1" placeholder="Betrag (€)" style="width:100%;" />
+          <input id="customTransfer" type="number" min="1" step="1" placeholder="€" style="width:100%;" />
           <button class="btn-ghost" onclick="addCustomTransfer()">Buchen</button>
         </div>
-        <button class="btn-ghost" onclick="exportBackup()">Backup (.json) speichern</button>
+        <button class="btn-ghost" onclick="exportBackup()">Backup (.json)</button>
         <button class="btn-ghost" onclick="document.getElementById('backupInput').click()">Backup laden</button>
-        <button class="btn-ghost" onclick="resetToCleanDefaults()">Auf Ausgangsstand zurücksetzen</button>
+        <button class="btn-ghost" onclick="resetToCleanDefaults()">Reset</button>
         <input id="backupInput" type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
       </div>
 
@@ -199,13 +199,13 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v7";
+    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v8";
 
-    // Juni 2027 ist abgeschlossen (+90 € Block-Vorschub nur für die 100-€-Blöcke, damit Juli 2027 als aktiver Block startet).
+    // +100 € Block-Vorschub nur für die 100-€-Blöcke: Juni 2027 ist voll, Juli 2027 startet bei 10 / 100 € (nach +13 € am 23.12.).
     const DEFAULT_STATE = {
       transferredFrom2026: 1400,
       preDec2026BlocksTotal: 1587,
-      blockDisplayOffset: 90,
+      blockDisplayOffset: 100,
       archive: {
         "2023": {
           "Januar": [["01.01.2023", 5], ["04.01.2023", 8], ["05.01.2023", 7], ["06.01.2023", 4], ["07.01.2023", 2]],
@@ -218,7 +218,7 @@
           "Dezember": [["01.12.2025", 7], ["02.12.2025", 18], ["30.12.2025", 10]]
         },
         "2026": {
-          "Januar–November": [["Hinweis", "Historische 2026-Einträge in 100-€-Blöcken verrechnet"]]
+          "Januar–November": [["2026", "100-€-Blöcke"]]
         }
       },
       dec2026: {
@@ -346,17 +346,18 @@
     function buildDayRow(item) {
       const row = document.createElement("div");
       row.className = "day-row";
+      const colorClass = item.eur >= 5 ? "ok" : "low";
       row.innerHTML = `
         <div class="day-top">
           <strong>${item.day}.12.2026</strong>
-          <span class="badge ${item.isGoal ? "ok" : "low"}">+${item.eur} € ${item.isGoal ? "Ziel" : "Unter 5 €"}</span>
+          <span class="amount-pill ${colorClass}">${item.eur} €</span>
         </div>
         <div class="bar-wrap">
           <div class="bar-fill" style="width:${item.inBlock}%"></div>
         </div>
         <div class="bar-meta">
-          <span>${item.completedBlock ? "Block voll! Neuer Block: " : "Im Block: "}<strong>${item.inBlock} / 100 €</strong></span>
-          <span>Rest: ${item.remaining} €</span>
+          <span>${item.inBlock} / 100 €</span>
+          <span>${item.remaining} €</span>
         </div>
       `;
       row.addEventListener("click", () => {
@@ -377,20 +378,13 @@
       for (const [day, rawEur] of ascEntries) {
         const eur = Math.max(0, Math.round(Number(rawEur) || 0));
         runningTotal += eur;
-
-        const prevBlockTotal = blockRunningTotal;
         blockRunningTotal += eur;
-
-        const prevMod = prevBlockTotal % 100;
-        const prevInBlock = prevMod === 0 && prevBlockTotal > 0 ? 100 : prevMod;
-        const completedBlock = prevInBlock + eur >= 100;
 
         const mod = blockRunningTotal % 100;
         const inBlock = mod === 0 && blockRunningTotal > 0 ? 100 : mod;
         const remaining = 100 - inBlock;
-        const isGoal = eur >= 5;
 
-        computedRows.push({ day, eur, completedBlock, inBlock, remaining, isGoal });
+        computedRows.push({ day, eur, inBlock, remaining });
       }
 
       const newestFirst = computedRows.reverse();
@@ -403,7 +397,7 @@
       olderContainer.innerHTML = "";
 
       if (newestFirst.length === 0) {
-        recentContainer.innerHTML = `<div class="sub">Noch keine Arbeitstage im Dezember 2026 eingetragen.</div>`;
+        recentContainer.innerHTML = `<div class="sub">0 €</div>`;
         olderDetails.style.display = "none";
       } else {
         const recent = newestFirst.slice(0, 4);
@@ -414,12 +408,11 @@
           olderDetails.style.display = "none";
         } else {
           olderDetails.style.display = "block";
-          olderSummary.textContent = `Ältere Tage anzeigen (${older.length})`;
+          olderSummary.textContent = `Ältere Tage (${older.length})`;
           older.forEach((item) => olderContainer.appendChild(buildDayRow(item)));
         }
       }
 
-      // 100-€-Monatsblöcke: nur der aktuellste Block offen, Rest im Klapp-Reiter
       const fullBlocks = Math.floor(blockRunningTotal / 100);
       const remainder = blockRunningTotal % 100;
       const labels = getMonthLabelsFrom2026(fullBlocks + 1);
@@ -435,8 +428,8 @@
             <div class="bar-fill" style="width:${remainder}%;"></div>
           </div>
           <div class="bar-meta">
-            <span>Aktueller Aufbau</span>
-            <span>Noch ${100 - remainder} €</span>
+            <span>${remainder} €</span>
+            <span>${100 - remainder} €</span>
           </div>
         </div>
       `;
@@ -445,7 +438,7 @@
       const pastBlocksGrid = document.getElementById("pastBlocksGrid");
       const pastBlocksSummary = document.getElementById("pastBlocksSummary");
       pastBlocksGrid.innerHTML = "";
-      pastBlocksSummary.textContent = `Bisherige 100-€-Blöcke anzeigen (${pastLabels.length} voll)`;
+      pastBlocksSummary.textContent = `Bisherige Blöcke (${pastLabels.length})`;
 
       pastLabels.forEach((label) => {
         const card = document.createElement("div");
@@ -462,7 +455,6 @@
         pastBlocksGrid.appendChild(card);
       });
 
-      // Konto-Ampel auf Basis des echten Totals (ohne optischen Block-Vorschub)
       const backlog = runningTotal - (Number(state.transferredFrom2026) || 0);
       const ampel = document.getElementById("ampelBox");
       const valEl = document.getElementById("backlogValue");
@@ -472,20 +464,19 @@
       if (backlog <= 0) {
         ampel.classList.add("green");
         valEl.textContent = backlog === 0 ? "0 €" : `+${Math.abs(backlog)} €`;
-        hintEl.textContent = "Im Soll bzw. im Plus.";
+        hintEl.textContent = "0 €";
       } else if (backlog <= 150) {
         ampel.classList.add("yellow");
         valEl.textContent = `${backlog} €`;
-        hintEl.textContent = "Gelber Bereich: nah am Ausgleich.";
+        hintEl.textContent = "≤ 150 €";
       } else {
         ampel.classList.add("red");
         valEl.textContent = `${backlog} €`;
-        hintEl.textContent = `Noch ${backlog - 150} € bis zum gelben Bereich.`;
+        hintEl.textContent = `${backlog - 150} €`;
       }
 
       document.getElementById("statsBox").innerHTML = `
-        Gesamt ab 2026: <strong>${runningTotal} €</strong><br/>
-        Überwiesen ab 2026: <strong>${state.transferredFrom2026} €</strong>
+        <strong>${runningTotal} €</strong> / <strong>${state.transferredFrom2026} €</strong>
       `;
 
       renderArchive();
