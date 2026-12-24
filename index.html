@@ -123,7 +123,7 @@
   <div class="wrap">
     <main class="card">
       <h1>Trinkgeld-Tracker</h1>
-      <div class="sub">Schwarz-Rot • Nur volle Euros • Aufwärts bis 100 € • Tagesziel 5 €</div>
+      <div class="sub">Schwarz-Rot • Nur volle Euros • Aktuellste Tage oben • Tagesziel 5 €</div>
 
       <div class="tabs">
         <button id="tabCurrent" class="tab active" onclick="switchTab('current')">Aktuell (Dez 2026)</button>
@@ -144,7 +144,7 @@
           <button class="btn-ghost" onclick="removeCurrentDay()">Tag entfernen</button>
         </div>
 
-        <h2>Gearbeitete Tage im Dezember 2026</h2>
+        <h2>Gearbeitete Tage im Dezember 2026 (neueste zuerst)</h2>
         <div id="currentDays" class="day-list"></div>
 
         <h2>100-€-Monatsblöcke (ab 01.01.2026)</h2>
@@ -182,8 +182,12 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v4";
+    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v5";
 
+    // Basis vor Dezember 2026: 1.579 €
+    // Mit 01.12.–21.12. (117 €) = 96/100 am 21.12. (Rest 4 €)
+    // + 22.12. (1 €) = 97/100 (Rest 3 €)
+    // + 23.12. (13 €) = Block voll, 10/100 im nächsten Block (Rest 90 €)
     const DEFAULT_STATE = {
       transferredFrom2026: 1400,
       preDec2026BlocksTotal: 1579,
@@ -326,44 +330,54 @@
 
     function render() {
       const daysContainer = document.getElementById("currentDays");
-      const entries = Object.entries(state.dec2026).sort((a, b) => a[0].localeCompare(b[0]));
+      const ascEntries = Object.entries(state.dec2026).sort((a, b) => a[0].localeCompare(b[0]));
 
       let runningTotal = Number(state.preDec2026BlocksTotal) || 0;
-      daysContainer.innerHTML = "";
+      const computedRows = [];
 
-      if (entries.length === 0) {
-        daysContainer.innerHTML = `<div class="sub">Noch keine Arbeitstage im Dezember 2026 eingetragen.</div>`;
-      }
-
-      for (const [day, rawEur] of entries) {
+      for (const [day, rawEur] of ascEntries) {
         const eur = Math.max(0, Math.round(Number(rawEur) || 0));
+        const prevTotal = runningTotal;
         runningTotal += eur;
+
+        const prevMod = prevTotal % 100;
+        const prevInBlock = prevMod === 0 && prevTotal > 0 ? 100 : prevMod;
+        const completedBlock = prevInBlock + eur >= 100;
 
         const mod = runningTotal % 100;
         const inBlock = mod === 0 && runningTotal > 0 ? 100 : mod;
         const remaining = 100 - inBlock;
         const isGoal = eur >= 5;
 
-        const row = document.createElement("div");
-        row.className = "day-row";
-        row.innerHTML = `
-          <div class="day-top">
-            <strong>${day}.12.2026</strong>
-            <span class="badge ${isGoal ? "ok" : "low"}">+${eur} € ${isGoal ? "Ziel" : "Unter 5 €"}</span>
-          </div>
-          <div class="bar-wrap">
-            <div class="bar-fill" style="width:${inBlock}%"></div>
-          </div>
-          <div class="bar-meta">
-            <span>Im Block: <strong>${inBlock} / 100 €</strong> (${inBlock}%)</span>
-            <span>Rest bis 100 €: ${remaining} €</span>
-          </div>
-        `;
-        row.addEventListener("click", () => {
-          document.getElementById("daySelect").value = day;
-          document.getElementById("amountSelect").value = String(eur);
-        });
-        daysContainer.appendChild(row);
+        computedRows.push({ day, eur, completedBlock, inBlock, remaining, isGoal });
+      }
+
+      daysContainer.innerHTML = "";
+      if (computedRows.length === 0) {
+        daysContainer.innerHTML = `<div class="sub">Noch keine Arbeitstage im Dezember 2026 eingetragen.</div>`;
+      } else {
+        for (const item of computedRows.reverse()) {
+          const row = document.createElement("div");
+          row.className = "day-row";
+          row.innerHTML = `
+            <div class="day-top">
+              <strong>${item.day}.12.2026</strong>
+              <span class="badge ${item.isGoal ? "ok" : "low"}">+${item.eur} € ${item.isGoal ? "Ziel" : "Unter 5 €"}</span>
+            </div>
+            <div class="bar-wrap">
+              <div class="bar-fill" style="width:${item.inBlock}%"></div>
+            </div>
+            <div class="bar-meta">
+              <span>${item.completedBlock ? "Block voll! Neuer Block: " : "Im Block: "}<strong>${item.inBlock} / 100 €</strong></span>
+              <span>Rest: ${item.remaining} €</span>
+            </div>
+          `;
+          row.addEventListener("click", () => {
+            document.getElementById("daySelect").value = item.day;
+            document.getElementById("amountSelect").value = String(item.eur);
+          });
+          daysContainer.appendChild(row);
+        }
       }
 
       const total2026 = runningTotal;
