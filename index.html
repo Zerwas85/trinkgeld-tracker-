@@ -101,9 +101,10 @@
     .bar-fill { height: 100%; background: linear-gradient(90deg, #991b1b, #ef4444); transition: width 0.2s ease; }
     .bar-meta { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
 
-    .blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 10px; }
+    .blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin-top: 8px; }
     .block { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
     .block.full { border-color: rgba(22,163,74,0.5); }
+    .block.active-block { border-color: var(--red); }
 
     .ampel { border-radius: 12px; padding: 14px; margin-bottom: 12px; border: 1px solid transparent; }
     .ampel.red { background: rgba(127, 29, 29, 0.35); border-color: #ef4444; }
@@ -112,8 +113,14 @@
     .big-num { font-size: 1.9rem; font-weight: 800; }
 
     .stack { display: flex; flex-direction: column; gap: 8px; }
-    details { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; }
-    summary { cursor: pointer; font-weight: 700; }
+    details {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-top: 10px;
+    }
+    summary { cursor: pointer; font-weight: 700; color: #fca5a5; }
     .archive-item { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #2a2a33; font-size: 0.9rem; }
     .archive-item:last-child { border-bottom: none; }
     .status-line { font-size: 0.82rem; color: var(--muted); margin-top: 10px; }
@@ -123,7 +130,7 @@
   <div class="wrap">
     <main class="card">
       <h1>Trinkgeld-Tracker</h1>
-      <div class="sub">Schwarz-Rot • Nur volle Euros • Aktuellste Tage oben • Tagesziel 5 €</div>
+      <div class="sub">Schwarz-Rot • Nur volle Euros • Kompaktansicht • Tagesziel 5 €</div>
 
       <div class="tabs">
         <button id="tabCurrent" class="tab active" onclick="switchTab('current')">Aktuell (Dez 2026)</button>
@@ -144,11 +151,21 @@
           <button class="btn-ghost" onclick="removeCurrentDay()">Tag entfernen</button>
         </div>
 
-        <h2>Gearbeitete Tage im Dezember 2026 (neueste zuerst)</h2>
-        <div id="currentDays" class="day-list"></div>
+        <h2>Letzte 4 gearbeitete Tage</h2>
+        <div id="recentDays" class="day-list"></div>
 
-        <h2>100-€-Monatsblöcke (ab 01.01.2026)</h2>
-        <div id="blocksGrid" class="blocks"></div>
+        <details id="olderDaysDetails">
+          <summary id="olderDaysSummary">Ältere Tage anzeigen</summary>
+          <div id="olderDays" class="day-list" style="margin-top:10px;"></div>
+        </details>
+
+        <h2>Aktueller 100-€-Block</h2>
+        <div id="activeBlockBox"></div>
+
+        <details id="pastBlocksDetails">
+          <summary id="pastBlocksSummary">Bisherige 100-€-Blöcke anzeigen</summary>
+          <div id="pastBlocksGrid" class="blocks"></div>
+        </details>
       </section>
 
       <section id="viewArchive" style="display:none;">
@@ -182,11 +199,13 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v6";
+    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v7";
 
+    // Juni 2027 ist abgeschlossen (+90 € Block-Vorschub nur für die 100-€-Blöcke, damit Juli 2027 als aktiver Block startet).
     const DEFAULT_STATE = {
       transferredFrom2026: 1400,
       preDec2026BlocksTotal: 1587,
+      blockDisplayOffset: 90,
       archive: {
         "2023": {
           "Januar": [["01.01.2023", 5], ["04.01.2023", 8], ["05.01.2023", 7], ["06.01.2023", 4], ["07.01.2023", 2]],
@@ -266,7 +285,7 @@
         const opt = document.createElement("option");
         opt.value = key;
         opt.textContent = `${key}.12.2026`;
-        if (key === "23") opt.selected = true;
+        if (key === "24") opt.selected = true;
         daySelect.appendChild(opt);
       }
 
@@ -274,7 +293,7 @@
         const opt = document.createElement("option");
         opt.value = String(eur);
         opt.textContent = `${eur} €`;
-        if (eur === 13) opt.selected = true;
+        if (eur === 0) opt.selected = true;
         amountSelect.appendChild(opt);
       }
 
@@ -324,83 +343,127 @@
       return out;
     }
 
+    function buildDayRow(item) {
+      const row = document.createElement("div");
+      row.className = "day-row";
+      row.innerHTML = `
+        <div class="day-top">
+          <strong>${item.day}.12.2026</strong>
+          <span class="badge ${item.isGoal ? "ok" : "low"}">+${item.eur} € ${item.isGoal ? "Ziel" : "Unter 5 €"}</span>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar-fill" style="width:${item.inBlock}%"></div>
+        </div>
+        <div class="bar-meta">
+          <span>${item.completedBlock ? "Block voll! Neuer Block: " : "Im Block: "}<strong>${item.inBlock} / 100 €</strong></span>
+          <span>Rest: ${item.remaining} €</span>
+        </div>
+      `;
+      row.addEventListener("click", () => {
+        document.getElementById("daySelect").value = item.day;
+        document.getElementById("amountSelect").value = String(item.eur);
+      });
+      return row;
+    }
+
     function render() {
-      const daysContainer = document.getElementById("currentDays");
       const ascEntries = Object.entries(state.dec2026).sort((a, b) => a[0].localeCompare(b[0]));
+      const blockOffset = Number(state.blockDisplayOffset) || 0;
 
       let runningTotal = Number(state.preDec2026BlocksTotal) || 0;
+      let blockRunningTotal = runningTotal + blockOffset;
       const computedRows = [];
 
       for (const [day, rawEur] of ascEntries) {
         const eur = Math.max(0, Math.round(Number(rawEur) || 0));
-        const prevTotal = runningTotal;
         runningTotal += eur;
 
-        const prevMod = prevTotal % 100;
-        const prevInBlock = prevMod === 0 && prevTotal > 0 ? 100 : prevMod;
+        const prevBlockTotal = blockRunningTotal;
+        blockRunningTotal += eur;
+
+        const prevMod = prevBlockTotal % 100;
+        const prevInBlock = prevMod === 0 && prevBlockTotal > 0 ? 100 : prevMod;
         const completedBlock = prevInBlock + eur >= 100;
 
-        const mod = runningTotal % 100;
-        const inBlock = mod === 0 && runningTotal > 0 ? 100 : mod;
+        const mod = blockRunningTotal % 100;
+        const inBlock = mod === 0 && blockRunningTotal > 0 ? 100 : mod;
         const remaining = 100 - inBlock;
         const isGoal = eur >= 5;
 
         computedRows.push({ day, eur, completedBlock, inBlock, remaining, isGoal });
       }
 
-      daysContainer.innerHTML = "";
-      if (computedRows.length === 0) {
-        daysContainer.innerHTML = `<div class="sub">Noch keine Arbeitstage im Dezember 2026 eingetragen.</div>`;
+      const newestFirst = computedRows.reverse();
+      const recentContainer = document.getElementById("recentDays");
+      const olderContainer = document.getElementById("olderDays");
+      const olderDetails = document.getElementById("olderDaysDetails");
+      const olderSummary = document.getElementById("olderDaysSummary");
+
+      recentContainer.innerHTML = "";
+      olderContainer.innerHTML = "";
+
+      if (newestFirst.length === 0) {
+        recentContainer.innerHTML = `<div class="sub">Noch keine Arbeitstage im Dezember 2026 eingetragen.</div>`;
+        olderDetails.style.display = "none";
       } else {
-        for (const item of computedRows.reverse()) {
-          const row = document.createElement("div");
-          row.className = "day-row";
-          row.innerHTML = `
-            <div class="day-top">
-              <strong>${item.day}.12.2026</strong>
-              <span class="badge ${item.isGoal ? "ok" : "low"}">+${item.eur} € ${item.isGoal ? "Ziel" : "Unter 5 €"}</span>
-            </div>
-            <div class="bar-wrap">
-              <div class="bar-fill" style="width:${item.inBlock}%"></div>
-            </div>
-            <div class="bar-meta">
-              <span>${item.completedBlock ? "Block voll! Neuer Block: " : "Im Block: "}<strong>${item.inBlock} / 100 €</strong></span>
-              <span>Rest: ${item.remaining} €</span>
-            </div>
-          `;
-          row.addEventListener("click", () => {
-            document.getElementById("daySelect").value = item.day;
-            document.getElementById("amountSelect").value = String(item.eur);
-          });
-          daysContainer.appendChild(row);
+        const recent = newestFirst.slice(0, 4);
+        const older = newestFirst.slice(4);
+        recent.forEach((item) => recentContainer.appendChild(buildDayRow(item)));
+
+        if (older.length === 0) {
+          olderDetails.style.display = "none";
+        } else {
+          olderDetails.style.display = "block";
+          olderSummary.textContent = `Ältere Tage anzeigen (${older.length})`;
+          older.forEach((item) => olderContainer.appendChild(buildDayRow(item)));
         }
       }
 
-      const total2026 = runningTotal;
-      const fullBlocks = Math.floor(total2026 / 100);
-      const remainder = total2026 % 100;
+      // 100-€-Monatsblöcke: nur der aktuellste Block offen, Rest im Klapp-Reiter
+      const fullBlocks = Math.floor(blockRunningTotal / 100);
+      const remainder = blockRunningTotal % 100;
       const labels = getMonthLabelsFrom2026(fullBlocks + 1);
 
-      const blocksGrid = document.getElementById("blocksGrid");
-      blocksGrid.innerHTML = "";
-      labels.forEach((label, idx) => {
-        const isFull = idx < fullBlocks;
-        const val = isFull ? 100 : remainder;
+      const activeLabel = labels[labels.length - 1];
+      document.getElementById("activeBlockBox").innerHTML = `
+        <div class="block active-block">
+          <div style="display:flex;justify-content:space-between;font-size:0.95rem;">
+            <strong>${activeLabel}</strong>
+            <span>${remainder} / 100 €</span>
+          </div>
+          <div class="bar-wrap" style="margin-top:6px;">
+            <div class="bar-fill" style="width:${remainder}%;"></div>
+          </div>
+          <div class="bar-meta">
+            <span>Aktueller Aufbau</span>
+            <span>Noch ${100 - remainder} €</span>
+          </div>
+        </div>
+      `;
+
+      const pastLabels = labels.slice(0, -1).reverse();
+      const pastBlocksGrid = document.getElementById("pastBlocksGrid");
+      const pastBlocksSummary = document.getElementById("pastBlocksSummary");
+      pastBlocksGrid.innerHTML = "";
+      pastBlocksSummary.textContent = `Bisherige 100-€-Blöcke anzeigen (${pastLabels.length} voll)`;
+
+      pastLabels.forEach((label) => {
         const card = document.createElement("div");
-        card.className = `block ${isFull ? "full" : ""}`;
+        card.className = "block full";
         card.innerHTML = `
           <div style="display:flex;justify-content:space-between;font-size:0.9rem;">
             <strong>${label}</strong>
-            <span>${isFull ? "100 / 100 €" : `${val} / 100 €`}</span>
+            <span>100 / 100 €</span>
           </div>
           <div class="bar-wrap" style="margin-top:6px;">
-            <div class="bar-fill" style="width:${val}%;${isFull ? "background:#16a34a;" : ""}"></div>
+            <div class="bar-fill" style="width:100%;background:#16a34a;"></div>
           </div>
         `;
-        blocksGrid.appendChild(card);
+        pastBlocksGrid.appendChild(card);
       });
 
-      const backlog = total2026 - (Number(state.transferredFrom2026) || 0);
+      // Konto-Ampel auf Basis des echten Totals (ohne optischen Block-Vorschub)
+      const backlog = runningTotal - (Number(state.transferredFrom2026) || 0);
       const ampel = document.getElementById("ampelBox");
       const valEl = document.getElementById("backlogValue");
       const hintEl = document.getElementById("ampelHint");
@@ -421,7 +484,7 @@
       }
 
       document.getElementById("statsBox").innerHTML = `
-        Gesamt ab 2026: <strong>${total2026} €</strong><br/>
+        Gesamt ab 2026: <strong>${runningTotal} €</strong><br/>
         Überwiesen ab 2026: <strong>${state.transferredFrom2026} €</strong>
       `;
 
