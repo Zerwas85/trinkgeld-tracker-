@@ -112,6 +112,30 @@
     .ampel.green { background: rgba(20, 83, 45, 0.35); border-color: #22c55e; }
     .big-num { font-size: 1.9rem; font-weight: 800; }
 
+    .month-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 10px;
+    }
+    .month-chip {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+    }
+    .month-chip.paid {
+      background: rgba(22, 163, 74, 0.22);
+      color: #86efac;
+      border-color: rgba(22, 163, 74, 0.5);
+    }
+    .month-chip.open {
+      background: rgba(220, 38, 38, 0.25);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.65);
+    }
+
     .stack { display: flex; flex-direction: column; gap: 8px; }
     details {
       background: var(--panel-2);
@@ -180,6 +204,7 @@
         <div class="sub">Rückstand</div>
         <div id="backlogValue" class="big-num">0 €</div>
         <div id="ampelHint" class="sub"></div>
+        <div id="monthChips" class="month-chips"></div>
       </div>
 
       <div class="stack">
@@ -199,9 +224,8 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v8";
+    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v9";
 
-    // +100 € Block-Vorschub nur für die 100-€-Blöcke: Juni 2027 ist voll, Juli 2027 startet bei 10 / 100 € (nach +13 € am 23.12.).
     const DEFAULT_STATE = {
       transferredFrom2026: 1400,
       preDec2026BlocksTotal: 1587,
@@ -334,11 +358,15 @@
 
     function getMonthLabelsFrom2026(count) {
       const names = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+      const shortNames = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
       const out = [];
       for (let i = 0; i < count; i++) {
         const year = 2026 + Math.floor(i / 12);
-        const month = names[i % 12];
-        out.push(`${month} ${year}`);
+        const m = i % 12;
+        out.push({
+          full: `${names[m]} ${year}`,
+          short: `${shortNames[m]} ${String(year).slice(-2)}`
+        });
       }
       return out;
     }
@@ -417,11 +445,11 @@
       const remainder = blockRunningTotal % 100;
       const labels = getMonthLabelsFrom2026(fullBlocks + 1);
 
-      const activeLabel = labels[labels.length - 1];
+      const activeBlock = labels[labels.length - 1];
       document.getElementById("activeBlockBox").innerHTML = `
         <div class="block active-block">
           <div style="display:flex;justify-content:space-between;font-size:0.95rem;">
-            <strong>${activeLabel}</strong>
+            <strong>${activeBlock.full}</strong>
             <span>${remainder} / 100 €</span>
           </div>
           <div class="bar-wrap" style="margin-top:6px;">
@@ -440,12 +468,12 @@
       pastBlocksGrid.innerHTML = "";
       pastBlocksSummary.textContent = `Bisherige Blöcke (${pastLabels.length})`;
 
-      pastLabels.forEach((label) => {
+      pastLabels.forEach((item) => {
         const card = document.createElement("div");
         card.className = "block full";
         card.innerHTML = `
           <div style="display:flex;justify-content:space-between;font-size:0.9rem;">
-            <strong>${label}</strong>
+            <strong>${item.full}</strong>
             <span>100 / 100 €</span>
           </div>
           <div class="bar-wrap" style="margin-top:6px;">
@@ -455,7 +483,8 @@
         pastBlocksGrid.appendChild(card);
       });
 
-      const backlog = runningTotal - (Number(state.transferredFrom2026) || 0);
+      const transferred = Number(state.transferredFrom2026) || 0;
+      const backlog = runningTotal - transferred;
       const ampel = document.getElementById("ampelBox");
       const valEl = document.getElementById("backlogValue");
       const hintEl = document.getElementById("ampelHint");
@@ -475,8 +504,20 @@
         hintEl.textContent = `${backlog - 150} €`;
       }
 
+      // Monats-Kästchen im großen Rückstandsfeld (grün = überwiesen, rot = offen)
+      const paidBlocks = Math.floor(transferred / 100);
+      const chipsEl = document.getElementById("monthChips");
+      chipsEl.innerHTML = "";
+      labels.slice(0, -1).forEach((item, idx) => {
+        const isPaid = idx < paidBlocks;
+        const chip = document.createElement("span");
+        chip.className = `month-chip ${isPaid ? "paid" : "open"}`;
+        chip.textContent = item.short;
+        chipsEl.appendChild(chip);
+      });
+
       document.getElementById("statsBox").innerHTML = `
-        <strong>${runningTotal} €</strong> / <strong>${state.transferredFrom2026} €</strong>
+        <strong>${runningTotal} €</strong> / <strong>${transferred} €</strong>
       `;
 
       renderArchive();
