@@ -3,633 +3,711 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Trinkgeld-Tracker</title>
+  <title>Trinkgeld-Tracker – Zerwas</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#dc2626" />
   <link rel="icon" type="image/png" href="./icon-512.png" />
-  <link rel="apple-touch-icon" href="./icon-512.png" />
   <style>
     :root {
-      --bg: #050506;
-      --card: #0e0e11;
-      --card-2: #16161b;
-      --line: #27272e;
+      --bg: #09090b;
+      --panel: #141418;
+      --panel-2: #1c1c22;
+      --border: #2c181d;
+      --red: #dc2626;
+      --green: #16a34a;
+      --yellow: #eab308;
       --text: #f4f4f5;
       --muted: #a1a1aa;
-      --red: #dc2626;
-      --red-dark: #450a0a;
-      --green: #22c55e;
-      --green-dark: #052e16;
     }
 
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 12px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      font-size: 14px;
+      line-height: 1.45;
     }
 
-    .wrap { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 16px;
+    }
+    @media (max-width: 900px) {
+      .wrap { grid-template-columns: 1fr; }
+    }
+
     .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
     }
 
-    h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
-    .sub { margin: 2px 0 12px; font-size: 11px; color: var(--muted); }
-    .section-title { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--red); }
+    h1 { margin: 0 0 4px; font-size: 1.35rem; }
+    h2 { margin: 16px 0 10px; font-size: 1.05rem; color: #fca5a5; }
+    .sub { color: var(--muted); font-size: 0.88rem; }
 
-    /* Eingabe ganz oben */
-    .form-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px; margin-bottom: 10px; }
-    .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-    select, input[type="number"] {
-      width: 100%;
-      background: var(--card-2);
+    .tabs { display: flex; gap: 8px; margin: 12px 0 0; }
+    .tab {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
       color: var(--text);
-      border: 1px solid var(--line);
+      padding: 8px 14px;
       border-radius: 10px;
-      padding: 10px 10px;
-      font-size: 14px;
-      outline: none;
-    }
-    select:focus, input:focus { border-color: var(--red); }
-
-    .btn-row { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; }
-    button {
-      border: none;
-      border-radius: 10px;
-      padding: 11px 12px;
-      font-size: 13px;
-      font-weight: 700;
       cursor: pointer;
-      color: var(--text);
-      background: #27272a;
-      transition: opacity 0.15s;
+      font-weight: 600;
     }
-    button:active { opacity: 0.85; }
-    .btn-red { background: var(--red); }
-    .btn-full { width: 100%; }
-    .btn-ghost { background: var(--card-2); border: 1px solid var(--line); }
+    .tab.active { background: var(--red); border-color: var(--red); color: #fff; }
 
-    /* Letzte 2 Einträge (kompakt) */
-    .entry-list { display: flex; flex-direction: column; gap: 6px; }
-    .entry-card {
-      background: var(--card-2);
-      border: 1px solid var(--line);
+    .entry-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: end;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--muted); }
+    select, button, input[type="number"] {
+      background: #0f0f13;
+      color: var(--text);
+      border: 1px solid #3f2027;
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+    }
+    .btn-red { background: var(--red); border-color: var(--red); color: #fff; font-weight: 700; cursor: pointer; }
+    .btn-ghost { background: var(--panel-2); cursor: pointer; font-weight: 600; }
+
+    .day-list { display: flex; flex-direction: column; gap: 6px; }
+    .day-row {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
       border-radius: 10px;
       padding: 8px 10px;
-    }
-    .entry-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 5px;
-    }
-    .entry-date { font-size: 13px; font-weight: 700; }
-    .badge {
-      font-size: 11px;
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--red-dark);
-      color: #fca5a5;
-      border: 1px solid #7f1d1d;
-    }
-    .badge.good {
-      background: var(--green-dark);
-      color: #86efac;
-      border-color: #166534;
-    }
-
-    /* Fortschrittsbalken mit Farbverlauf */
-    .bar-track {
-      width: 100%;
-      height: 6px;
-      background: #27272a;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      transition: width 0.25s ease, background-color 0.25s ease;
-    }
-    .entry-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 10px;
-      color: var(--muted);
-      margin-top: 3px;
-    }
-
-    /* Akkordeon */
-    details {
-      margin-top: 8px;
-      background: var(--card-2);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      overflow: hidden;
-    }
-    summary {
-      list-style: none;
-      padding: 9px 11px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #fca5a5;
       cursor: pointer;
+    }
+    .day-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 0.9rem; }
+    .amount-pill { padding: 2px 9px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+    .ok { background: rgba(22, 163, 74, 0.2); color: #86efac; border: 1px solid rgba(22,163,74,0.45); }
+    .low { background: rgba(220, 38, 38, 0.2); color: #fca5a5; border: 1px solid rgba(220,38,38,0.45); }
+
+    .bar-wrap { width: 100%; height: 7px; background: #0b0b0e; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; transition: width 0.2s ease, background 0.2s ease; }
+    .bar-meta { display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--muted); margin-top: 3px; }
+
+    .blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin-top: 8px; }
+    .block { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .block.full { border-color: rgba(22,163,74,0.5); }
+    .block.active-block { border-color: var(--red); }
+
+    .ampel { border-radius: 12px; padding: 14px; margin-bottom: 12px; border: 1px solid transparent; }
+    .ampel.red { background: rgba(127, 29, 29, 0.35); border-color: #ef4444; }
+    .ampel.yellow { background: rgba(161, 98, 7, 0.3); border-color: #eab308; }
+    .ampel.green { background: rgba(20, 83, 45, 0.35); border-color: #22c55e; }
+    .open-summary { font-size: 1.05rem; font-weight: 800; }
+
+    .month-chips {
       display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .month-tile {
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 6px;
+      line-height: 1.1;
     }
-    summary::-webkit-details-marker { display: none; }
-    .acc-body { padding: 0 8px 8px; display: flex; flex-direction: column; gap: 6px; }
-
-    /* Aktueller Block */
-    .block-box {
-      background: var(--card-2);
-      border: 1px solid #7f1d1d;
-      border-radius: 12px;
-      padding: 12px;
+    .month-rate {
+      font-size: 0.58rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+      letter-spacing: 0.02em;
     }
-    .block-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      margin-bottom: 8px;
-    }
-    .block-name { font-size: 15px; font-weight: 800; }
-    .block-val { font-size: 14px; font-weight: 700; }
-
-    /* Konto-Abgleich / Monatskostenübersicht */
-    .konto-box {
-      background: linear-gradient(180deg, #1b0707 0%, #0e0e11 100%);
-      border: 1px solid #7f1d1d;
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
-    }
-    .konto-title { font-size: 14px; font-weight: 800; margin-bottom: 10px; }
-    .months-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-    }
-    .m-item { text-align: center; }
-    .m-cost { font-size: 9px; color: var(--muted); margin-bottom: 2px; }
-    .m-pill {
-      font-size: 10px;
+    .month-chip {
+      font-size: 0.72rem;
       font-weight: 700;
-      padding: 4px 2px;
+      padding: 3px 7px;
       border-radius: 6px;
-      border: 1px solid #7f1d1d;
-      background: var(--red-dark);
-      color: #fca5a5;
+      border: 1px solid transparent;
     }
-    .m-pill.paid {
-      border-color: #166534;
-      background: var(--green-dark);
+    .month-chip.paid {
+      background: rgba(22, 163, 74, 0.22);
       color: #86efac;
+      border-color: rgba(22, 163, 74, 0.5);
+    }
+    .month-chip.open {
+      background: rgba(220, 38, 38, 0.25);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.65);
     }
 
-    /* Buchungen & Aktionen */
-    .book-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 8px; }
-    .stack-btns { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
-    .totals { font-size: 12px; color: var(--muted); margin-top: 8px; font-weight: 700; }
+    .stack { display: flex; flex-direction: column; gap: 8px; }
+    details {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-top: 10px;
+    }
+    summary { cursor: pointer; font-weight: 700; color: #fca5a5; }
+    .archive-item { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #2a2a33; font-size: 0.9rem; }
+    .archive-item:last-child { border-bottom: none; }
+    .status-line { font-size: 0.82rem; color: var(--muted); margin-top: 10px; }
 
-    /* Unten: Tabs Aktuell / Archiv */
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .tab-btn { background: var(--card-2); border: 1px solid var(--line); color: var(--muted); }
-    .tab-btn.active { background: var(--red); border-color: var(--red); color: #fff; }
+    .pdf-box {
+      grid-column: 1 / -1;
+      text-align: center;
+    }
+    .pdf-btn {
+      width: 100%;
+      padding: 12px 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
 
-    /* Print / PDF */
-    #print-header { display: none; }
+    #printHeader { display: none; }
+    #printContent { display: none; }
+
     @media print {
       body { background: #fff; color: #000; padding: 0; font-size: 11px; }
-      .no-print { display: none !important; }
-      #print-header { display: block !important; margin-bottom: 14px; border-bottom: 2px solid #000; padding-bottom: 6px; }
-      .card, .block-box, .konto-box { border: 1px solid #ccc; background: #fff; color: #000; }
-      table.print-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-      table.print-table th, table.print-table td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; }
+      .wrap, .card, details { display: none !important; }
+      #printHeader, #printContent { display: block !important; }
+      #printHeader {
+        border-bottom: 2px solid #000;
+        padding-bottom: 8px;
+        margin-bottom: 12px;
+      }
+      table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+      th, td { border: 1px solid #999; padding: 4px 6px; text-align: left; }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <!-- Druckkopf nur für PDF -->
-    <div id="print-header">
-      <h2 style="margin:0;">Trinkgeld-Tracker</h2>
-      <div id="print-timestamp" style="font-size:11px;color:#444;"></div>
-    </div>
+  <div id="printHeader">
+    <h2 style="margin:0;">Trinkgeld-Tracker</h2>
+    <div id="printTimestamp" style="font-size:12px;color:#333;"></div>
+  </div>
+  <div id="printContent"></div>
 
-    <!-- 1. Eingabe ganz oben -->
-    <div class="card no-print">
+  <div class="wrap">
+    <main class="card">
       <h1>Trinkgeld-Tracker</h1>
       <div class="sub">Schwarz-Rot • Nur volle Euros • Kompaktansicht</div>
 
-      <div class="form-grid">
-        <div class="field">
-          <label for="daySelect" id="dayLabel">Tag</label>
-          <select id="daySelect"></select>
+      <section id="viewCurrent">
+        <div class="entry-bar">
+          <label>
+            Tag (Dez 2026)
+            <select id="daySelect"></select>
+          </label>
+          <label>
+            Trinkgeld (€)
+            <select id="amountSelect"></select>
+          </label>
+          <button class="btn-red" onclick="saveCurrentDay()">Eintragen / Aktualisieren</button>
+          <button class="btn-ghost" onclick="removeCurrentDay()">Tag entfernen</button>
         </div>
-        <div class="field">
-          <label for="amountSelect">Trinkgeld (€)</label>
-          <select id="amountSelect"></select>
-        </div>
+
+        <h2>Letzte 2 Einträge</h2>
+        <div id="recentDays" class="day-list"></div>
+
+        <details id="olderDaysDetails">
+          <summary id="olderDaysSummary">Ältere Tage</summary>
+          <div id="olderDays" class="day-list" style="margin-top:10px;"></div>
+        </details>
+
+        <h2>Aktueller Block</h2>
+        <div id="activeBlockBox"></div>
+
+        <details id="pastBlocksDetails">
+          <summary id="pastBlocksSummary">Bisherige Blöcke</summary>
+          <div id="pastBlocksGrid" class="blocks"></div>
+        </details>
+      </section>
+
+      <section id="viewArchive" style="display:none;">
+        <h2>Archiv</h2>
+        <div id="archiveContainer" class="stack"></div>
+      </section>
+    </main>
+
+    <aside class="card">
+      <h2>Konto-Abgleich</h2>
+      <div id="ampelBox" class="ampel red">
+        <div id="openMonthsSummary" class="open-summary">0 offen</div>
+        <div id="monthChips" class="month-chips"></div>
       </div>
 
-      <div class="btn-row">
-        <button class="btn-red" id="saveBtn">Eintragen / Aktualisieren</button>
-        <button id="deleteBtn">Tag entfernen</button>
-      </div>
-    </div>
-
-    <!-- 2. Nur die letzten 2 Einträge (kompakt) -->
-    <div class="card no-print">
-      <div class="section-title">Letzte 2 Einträge</div>
-      <div class="entry-list" id="recentList"></div>
-
-      <details id="olderDetails">
-        <summary id="olderSummary">▶ Ältere Tage (0)</summary>
-        <div class="acc-body" id="olderList"></div>
-      </details>
-    </div>
-
-    <!-- 3. Aktueller Block + Monatskostenübersicht direkt darunter -->
-    <div class="card">
-      <div class="section-title">Aktueller Block</div>
-      <div class="block-box" id="currentBlockBox"></div>
-
-      <div class="section-title" style="margin-top:14px;">Konto-Abgleich</div>
-      <div class="konto-box">
-        <div class="konto-title" id="openCountText">0 offen</div>
-        <div class="months-grid" id="monthsGrid"></div>
-      </div>
-
-      <div class="no-print">
-        <button class="btn-red btn-full" id="plus100Btn">+ 100 €</button>
-        <div class="book-row">
-          <input type="number" id="customBookInput" placeholder="€" step="1" />
-          <button id="bookBtn">Buchen</button>
+      <div class="stack">
+        <button class="btn-red" onclick="addTransfer(100)">+ 100 €</button>
+        <div style="display:flex; gap:8px;">
+          <input id="customTransfer" type="number" min="1" step="1" placeholder="€" style="width:100%;" />
+          <button class="btn-ghost" onclick="addCustomTransfer()">Buchen</button>
         </div>
-        <div class="stack-btns">
-          <button id="backupExportBtn">Backup (.json)</button>
-          <button id="backupImportBtn">Backup laden</button>
-          <input type="file" id="backupFileInput" accept=".json" style="display:none;" />
-          <button id="resetBtn">Reset</button>
-        </div>
+        <button class="btn-ghost" onclick="exportBackup()">Backup (.json)</button>
+        <button class="btn-ghost" onclick="document.getElementById('backupInput').click()">Backup laden</button>
+        <button class="btn-ghost" onclick="resetToCleanDefaults()">Reset</button>
+        <input id="backupInput" type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
       </div>
-      <div class="totals" id="totalsText">0 € / 0 €</div>
-    </div>
 
-    <!-- 4. Aktuell / Archiv nach unten verschoben -->
-    <div class="card no-print">
+      <div id="statsBox" class="status-line"></div>
+
       <div class="tabs">
-        <button class="tab-btn active" id="tabCurrent">Aktuell</button>
-        <button class="tab-btn" id="tabArchive">Archiv (2023–2026)</button>
+        <button id="tabCurrent" class="tab active" onclick="switchTab('current')">Aktuell (Dez 2026)</button>
+        <button id="tabArchive" class="tab" onclick="switchTab('archive')">Archiv (2023–2026)</button>
       </div>
-      <div id="archiveArea" style="display:none;margin-top:10px;font-size:12px;color:var(--muted);">
-        Hier liegen deine archivierten Einträge (alle Monate im Gesamtexport enthalten).
-      </div>
-    </div>
+    </aside>
 
-    <!-- 5. Ein-Klick PDF-Export ganz unten -->
-    <div class="card no-print">
-      <button class="btn-ghost btn-full" id="pdfBtn">📄 Alle Daten als PDF exportieren</button>
+    <div class="card pdf-box">
+      <button class="btn-ghost pdf-btn" onclick="exportAllAsPDF()">PDF-Export: Trinkgeld-Tracker (Alle Daten)</button>
     </div>
-
-    <!-- Unsichtbare Gesamttabelle nur für den PDF-Druck -->
-    <div id="printDataArea" style="display:none;"></div>
   </div>
 
   <script>
-    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v2";
-    const BLOCK_SIZE = 100;
-    const MONTHS_SHORT = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
-    const MONTHS_FULL = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v10";
 
-    function getTodayISO() {
-      const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Berlin" }));
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, "0");
-      const d = String(now.getDate()).padStart(2, "0");
-      return `${y}-${m}-${d}`;
-    }
+    const DEFAULT_STATE = {
+      transferredFrom2026: 1400,
+      preDec2026BlocksTotal: 1587,
+      blockDisplayOffset: 100,
+      archive: {
+        "2023": {
+          "Januar": [["01.01.2023", 5], ["04.01.2023", 8], ["05.01.2023", 7], ["06.01.2023", 4], ["07.01.2023", 2]],
+          "Dezember": [["01.12.2023", 15], ["02.12.2023", 7], ["03.12.2023", 9], ["30.12.2023", 8]]
+        },
+        "2024": {
+          "Dezember": [["01.12.2024", 26], ["02.12.2024", 17], ["23.12.2024", 31], ["30.12.2024", 4]]
+        },
+        "2025": {
+          "Dezember": [["01.12.2025", 7], ["02.12.2025", 18], ["30.12.2025", 10]]
+        },
+        "2026": {
+          "Januar–November": [["2026", "100-€-Blöcke"]]
+        }
+      },
+      dec2026: {
+        "01": 13,
+        "02": 10,
+        "03": 2,
+        "04": 2,
+        "07": 5,
+        "08": 15,
+        "09": 12,
+        "12": 8,
+        "13": 0,
+        "14": 17,
+        "15": 10,
+        "16": 2,
+        "17": 6,
+        "19": 5,
+        "20": 0,
+        "21": 2,
+        "22": 1,
+        "23": 13
+      }
+    };
 
-    function formatDE(iso) {
-      const [y, m, d] = iso.split("-");
-      return `${d}.${m}.${y}`;
-    }
+    let state = loadState();
 
-    // Farbverlauf von tiefrot (0%) über gelb (50%) bis hellgrün (100%)
-    function progressColor(pct) {
-      const clamped = Math.max(0, Math.min(100, pct));
-      const hue = Math.round((clamped / 100) * 120); // 0 = Rot, 60 = Gelb, 120 = Hellgrün
-      const light = clamped >= 100 ? 55 : 46;
-      return `hsl(${hue}, 82%, ${light}%)`;
+    function cloneDefaults() {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
-      } catch (e) {}
-      return {
-        entries: {}, // { "2026-12-28": 3 }
-        booked: 0,
-        startMonth: "2026-01",
-        endMonth: "2027-06"
-      };
+        if (!raw) return cloneDefaults();
+        const parsed = JSON.parse(raw);
+        return {
+          ...cloneDefaults(),
+          ...parsed,
+          dec2026: { ...(parsed.dec2026 || {}) }
+        };
+      } catch {
+        return cloneDefaults();
+      }
     }
 
-    let state = loadState();
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
-    function populateDropdowns() {
-      const todayISO = getTodayISO();
-      const [ty, tm] = todayISO.split("-").map(Number);
-      document.getElementById("dayLabel").textContent = `Tag (${MONTHS_SHORT[tm - 1]} ${ty})`;
+    function resetToCleanDefaults() {
+      state = cloneDefaults();
+      saveState();
+      render();
+    }
 
+    function getBerlinToday() {
+      const parts = new Intl.DateTimeFormat("de-DE", {
+        timeZone: "Europe/Berlin",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).formatToParts(new Date());
+      const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+      return { year: map.year, month: map.month, day: map.day };
+    }
+
+    function getProgressGradient(pct) {
+      const p = Math.max(0, Math.min(100, pct));
+      const hue = Math.round((p / 100) * 120);
+      const startColor = "hsl(0, 82%, 34%)";
+      const endColor = `hsl(${hue}, 88%, ${p >= 100 ? 52 : 46}%)`;
+      return `linear-gradient(90deg, ${startColor}, ${endColor})`;
+    }
+
+    function initControls() {
       const daySelect = document.getElementById("daySelect");
+      const amountSelect = document.getElementById("amountSelect");
       daySelect.innerHTML = "";
-      const daysInMonth = new Date(ty, tm, 0).getDate();
-      for (let d = daysInMonth; d >= 1; d--) {
-        const iso = `${ty}-${String(tm).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      amountSelect.innerHTML = "";
+
+      const today = getBerlinToday();
+      const defaultDay = (today.year === "2026" && today.month === "12") ? today.day : "24";
+
+      for (let d = 1; d <= 31; d++) {
+        const key = String(d).padStart(2, "0");
         const opt = document.createElement("option");
-        opt.value = iso;
-        opt.textContent = formatDE(iso);
-        if (iso === todayISO) opt.selected = true;
+        opt.value = key;
+        opt.textContent = `${key}.12.2026`;
+        if (key === defaultDay) opt.selected = true;
         daySelect.appendChild(opt);
       }
 
-      const amountSelect = document.getElementById("amountSelect");
-      amountSelect.innerHTML = "";
-      for (let v = 0; v <= 100; v++) {
+      for (let eur = 0; eur <= 20; eur++) {
         const opt = document.createElement("option");
-        opt.value = String(v);
-        opt.textContent = `${v} €`;
+        opt.value = String(eur);
+        opt.textContent = `${eur} €`;
+        if (eur === 0) opt.selected = true;
         amountSelect.appendChild(opt);
       }
 
-      syncAmountToSelectedDay();
+      const existing = state.dec2026[daySelect.value];
+      if (typeof existing === "number") amountSelect.value = String(existing);
+
+      daySelect.addEventListener("change", () => {
+        const val = state.dec2026[daySelect.value];
+        amountSelect.value = typeof val === "number" ? String(val) : "0";
+      });
     }
 
-    function syncAmountToSelectedDay() {
-      const iso = document.getElementById("daySelect").value;
-      document.getElementById("amountSelect").value = String(state.entries[iso] ?? 0);
+    function saveCurrentDay() {
+      const day = document.getElementById("daySelect").value;
+      const amount = parseInt(document.getElementById("amountSelect").value, 10) || 0;
+      state.dec2026[day] = amount;
+      saveState();
+      render();
     }
 
-    function getAllDatesSortedDesc() {
-      return Object.keys(state.entries).sort((a, b) => b.localeCompare(a));
+    function removeCurrentDay() {
+      const day = document.getElementById("daySelect").value;
+      delete state.dec2026[day];
+      saveState();
+      render();
     }
 
-    function getTotalEarned() {
-      return Object.values(state.entries).reduce((sum, v) => sum + (Number(v) || 0), 0);
+    function addTransfer(amount) {
+      state.transferredFrom2026 += Math.max(0, Math.round(amount));
+      saveState();
+      render();
     }
 
-    function renderEntryCard(iso, runningTotal) {
-      const val = Number(state.entries[iso]) || 0;
-      const inBlock = runningTotal % BLOCK_SIZE === 0 && runningTotal > 0 ? BLOCK_SIZE : runningTotal % BLOCK_SIZE;
-      const pct = Math.min(100, (inBlock / BLOCK_SIZE) * 100);
-      const rest = BLOCK_SIZE - inBlock;
-      const color = progressColor(pct);
-      const badgeClass = val >= 5 ? "badge good" : "badge";
+    function addCustomTransfer() {
+      const input = document.getElementById("customTransfer");
+      const val = parseInt(input.value, 10);
+      if (!val || val <= 0) return;
+      addTransfer(val);
+      input.value = "";
+    }
 
-      return `
-        <div class="entry-card">
-          <div class="entry-top">
-            <span class="entry-date">${formatDE(iso)}</span>
-            <span class="${badgeClass}">${val} €</span>
-          </div>
-          <div class="bar-track">
-            <div class="bar-fill" style="width:${pct}%;background:${color};"></div>
-          </div>
-          <div class="entry-meta">
-            <span>${inBlock} / 100 €</span>
-            <span>${rest} €</span>
-          </div>
+    function getMonthLabelsFrom2026(count) {
+      const names = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+      const shortNames = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        const year = 2026 + Math.floor(i / 12);
+        const m = i % 12;
+        out.push({
+          full: `${names[m]} ${year}`,
+          short: `${shortNames[m]} ${String(year).slice(-2)}`
+        });
+      }
+      return out;
+    }
+
+    function buildDayRow(item) {
+      const row = document.createElement("div");
+      row.className = "day-row";
+      const colorClass = item.eur >= 5 ? "ok" : "low";
+      row.innerHTML = `
+        <div class="day-top">
+          <strong>${item.day}.12.2026</strong>
+          <span class="amount-pill ${colorClass}">${item.eur} €</span>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar-fill" style="width:${item.inBlock}%;background:${getProgressGradient(item.inBlock)};"></div>
+        </div>
+        <div class="bar-meta">
+          <span>${item.inBlock} / 100 €</span>
+          <span>${item.remaining} €</span>
         </div>
       `;
+      row.addEventListener("click", () => {
+        document.getElementById("daySelect").value = item.day;
+        document.getElementById("amountSelect").value = String(item.eur);
+      });
+      return row;
     }
 
     function render() {
-      const datesDesc = getAllDatesSortedDesc();
-      const datesAsc = [...datesDesc].reverse();
+      const ascEntries = Object.entries(state.dec2026).sort((a, b) => a[0].localeCompare(b[0]));
+      const blockOffset = Number(state.blockDisplayOffset) || 0;
 
-      // Kumulierte Summen pro Tag berechnen
-      const runningMap = {};
-      let run = 0;
-      for (const iso of datesAsc) {
-        run += Number(state.entries[iso]) || 0;
-        runningMap[iso] = run;
+      let runningTotal = Number(state.preDec2026BlocksTotal) || 0;
+      let blockRunningTotal = runningTotal + blockOffset;
+      const computedRows = [];
+
+      for (const [day, rawEur] of ascEntries) {
+        const eur = Math.max(0, Math.round(Number(rawEur) || 0));
+        runningTotal += eur;
+        blockRunningTotal += eur;
+
+        const mod = blockRunningTotal % 100;
+        const inBlock = mod === 0 && blockRunningTotal > 0 ? 100 : mod;
+        const remaining = 100 - inBlock;
+
+        computedRows.push({ day, eur, inBlock, remaining });
       }
-      const totalEarned = run;
 
-      // Nur die letzten 2 Einträge
-      const recent = datesDesc.slice(0, 2);
-      const older = datesDesc.slice(2);
+      const newestFirst = computedRows.reverse();
+      const recentContainer = document.getElementById("recentDays");
+      const olderContainer = document.getElementById("olderDays");
+      const olderDetails = document.getElementById("olderDaysDetails");
+      const olderSummary = document.getElementById("olderDaysSummary");
 
-      const recentEl = document.getElementById("recentList");
-      recentEl.innerHTML = recent.length
-        ? recent.map(iso => renderEntryCard(iso, runningMap[iso])).join("")
-        : `<div style="font-size:12px;color:var(--muted);">Noch keine Einträge vorhanden.</div>`;
+      recentContainer.innerHTML = "";
+      olderContainer.innerHTML = "";
 
-      document.getElementById("olderSummary").textContent = `▶ Ältere Tage (${older.length})`;
-      document.getElementById("olderList").innerHTML = older
-        .map(iso => renderEntryCard(iso, runningMap[iso]))
-        .join("");
+      if (newestFirst.length === 0) {
+        recentContainer.innerHTML = `<div class="sub">0 €</div>`;
+        olderDetails.style.display = "none";
+      } else {
+        const recent = newestFirst.slice(0, 2);
+        const older = newestFirst.slice(2);
+        recent.forEach((item) => recentContainer.appendChild(buildDayRow(item)));
 
-      // Aktueller Block
-      const completedBlocks = Math.floor(totalEarned / BLOCK_SIZE);
-      const currentInBlock = totalEarned % BLOCK_SIZE;
-      const pct = Math.min(100, (currentInBlock / BLOCK_SIZE) * 100);
-      const rest = BLOCK_SIZE - currentInBlock;
-      const barColor = progressColor(pct);
+        if (older.length === 0) {
+          olderDetails.style.display = "none";
+        } else {
+          olderDetails.style.display = "block";
+          olderSummary.textContent = `Ältere Tage (${older.length})`;
+          older.forEach((item) => olderContainer.appendChild(buildDayRow(item)));
+        }
+      }
 
-      const [sy, sm] = state.startMonth.split("-").map(Number);
-      const blockDate = new Date(sy, sm - 1 + completedBlocks, 1);
-      const blockLabel = `${MONTHS_FULL[blockDate.getMonth()]} ${blockDate.getFullYear()}`;
+      const fullBlocks = Math.floor(blockRunningTotal / 100);
+      const remainder = blockRunningTotal % 100;
+      const labels = getMonthLabelsFrom2026(fullBlocks + 1);
 
-      document.getElementById("currentBlockBox").innerHTML = `
-        <div class="block-top">
-          <span class="block-name">${blockLabel}</span>
-          <span class="block-val">${currentInBlock} / 100 €</span>
-        </div>
-        <div class="bar-track" style="height:8px;">
-          <div class="bar-fill" style="width:${pct}%;background:${barColor};"></div>
-        </div>
-        <div class="entry-meta" style="margin-top:6px;">
-          <span>${currentInBlock} €</span>
-          <span>${rest} €</span>
+      const activeBlock = labels[labels.length - 1];
+      document.getElementById("activeBlockBox").innerHTML = `
+        <div class="block active-block">
+          <div style="display:flex;justify-content:space-between;font-size:0.95rem;">
+            <strong>${activeBlock.full}</strong>
+            <span>${remainder} / 100 €</span>
+          </div>
+          <div class="bar-wrap" style="margin-top:6px;">
+            <div class="bar-fill" style="width:${remainder}%;background:${getProgressGradient(remainder)};"></div>
+          </div>
+          <div class="bar-meta">
+            <span>${remainder} €</span>
+            <span>${100 - remainder} €</span>
+          </div>
         </div>
       `;
 
-      // Konto-Abgleich Monatsgrid
-      const [ey, em] = state.endMonth.split("-").map(Number);
-      const months = [];
-      let cy = sy, cm = sm;
-      while (cy < ey || (cy === ey && cm <= em)) {
-        months.push({ y: cy, m: cm });
-        cm++;
-        if (cm > 12) { cm = 1; cy++; }
+      const pastLabels = labels.slice(0, -1).reverse();
+      const pastBlocksGrid = document.getElementById("pastBlocksGrid");
+      const pastBlocksSummary = document.getElementById("pastBlocksSummary");
+      pastBlocksGrid.innerHTML = "";
+      pastBlocksSummary.textContent = `Bisherige Blöcke (${pastLabels.length})`;
+
+      pastLabels.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "block full";
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;font-size:0.9rem;">
+            <strong>${item.full}</strong>
+            <span>100 / 100 €</span>
+          </div>
+          <div class="bar-wrap" style="margin-top:6px;">
+            <div class="bar-fill" style="width:100%;background:${getProgressGradient(100)};"></div>
+          </div>
+        `;
+        pastBlocksGrid.appendChild(card);
+      });
+
+      const transferred = Number(state.transferredFrom2026) || 0;
+      const paidBlocks = Math.floor(transferred / 100);
+      const completedMonths = labels.slice(0, -1);
+      const openMonthsCount = Math.max(0, completedMonths.length - paidBlocks);
+
+      const ampel = document.getElementById("ampelBox");
+      const summaryEl = document.getElementById("openMonthsSummary");
+
+      ampel.classList.remove("red", "yellow", "green");
+      if (openMonthsCount === 0) {
+        ampel.classList.add("green");
+        summaryEl.textContent = "0 offen";
+      } else if (openMonthsCount <= 2) {
+        ampel.classList.add("yellow");
+        summaryEl.textContent = `${openMonthsCount} offen`;
+      } else {
+        ampel.classList.add("red");
+        summaryEl.textContent = `${openMonthsCount} offen`;
       }
 
-      const paidMonths = Math.floor(state.booked / BLOCK_SIZE);
-      const openCount = Math.max(0, months.length - paidMonths);
-      document.getElementById("openCountText").textContent = `${openCount} offen`;
+      const chipsEl = document.getElementById("monthChips");
+      chipsEl.innerHTML = "";
+      completedMonths.forEach((item, idx) => {
+        const isPaid = idx < paidBlocks;
+        const tile = document.createElement("div");
+        tile.className = "month-tile";
+        tile.innerHTML = `
+          <span class="month-rate">100 €</span>
+          <span class="month-chip ${isPaid ? "paid" : "open"}">${item.short}</span>
+        `;
+        chipsEl.appendChild(tile);
+      });
 
-      document.getElementById("monthsGrid").innerHTML = months
-        .map((obj, idx) => {
-          const paid = idx < paidMonths;
-          const label = `${MONTHS_SHORT[obj.m - 1]} ${String(obj.y).slice(-2)}`;
-          return `
-            <div class="m-item">
-              <div class="m-cost">100 €</div>
-              <div class="m-pill ${paid ? "paid" : ""}">${label}</div>
-            </div>
-          `;
-        })
-        .join("");
+      document.getElementById("statsBox").innerHTML = `
+        <strong>${runningTotal} €</strong> / <strong>${transferred} €</strong>
+      `;
 
-      document.getElementById("totalsText").textContent = `${totalEarned} € / ${state.booked} €`;
+      renderArchive();
     }
 
-    // Events
-    document.getElementById("daySelect").addEventListener("change", syncAmountToSelectedDay);
-
-    document.getElementById("saveBtn").addEventListener("click", () => {
-      const iso = document.getElementById("daySelect").value;
-      const val = parseInt(document.getElementById("amountSelect").value, 10) || 0;
-      state.entries[iso] = val;
-      saveState();
-      render();
-    });
-
-    document.getElementById("deleteBtn").addEventListener("click", () => {
-      const iso = document.getElementById("daySelect").value;
-      delete state.entries[iso];
-      saveState();
-      syncAmountToSelectedDay();
-      render();
-    });
-
-    document.getElementById("plus100Btn").addEventListener("click", () => {
-      state.booked = (Number(state.booked) || 0) + 100;
-      saveState();
-      render();
-    });
-
-    document.getElementById("bookBtn").addEventListener("click", () => {
-      const inp = document.getElementById("customBookInput");
-      const val = parseInt(inp.value, 10);
-      if (!isNaN(val)) {
-        state.booked = Math.max(0, (Number(state.booked) || 0) + val);
-        inp.value = "";
-        saveState();
-        render();
-      }
-    });
-
-    document.getElementById("backupExportBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `trinkgeld-backup_${getTodayISO()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    document.getElementById("backupImportBtn").addEventListener("click", () => {
-      document.getElementById("backupFileInput").click();
-    });
-
-    document.getElementById("backupFileInput").addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          if (parsed && typeof parsed === "object") {
-            state = { ...state, ...parsed };
-            saveState();
-            populateDropdowns();
-            render();
-          }
-        } catch (err) {
-          alert("Backup-Datei konnte nicht gelesen werden.");
+    function renderArchive() {
+      const container = document.getElementById("archiveContainer");
+      container.innerHTML = "";
+      for (const [year, months] of Object.entries(state.archive)) {
+        const yearDet = document.createElement("details");
+        yearDet.innerHTML = `<summary>${year}</summary>`;
+        for (const [month, items] of Object.entries(months)) {
+          const monthDet = document.createElement("details");
+          monthDet.style.marginTop = "8px";
+          const rows = items.map(([d, v]) => `<div class="archive-item"><span>${d}</span><strong>${typeof v === "number" ? `${v} €` : v}</strong></div>`).join("");
+          monthDet.innerHTML = `<summary>${month}</summary><div style="margin-top:6px;">${rows}</div>`;
+          yearDet.appendChild(monthDet);
         }
-      };
-      reader.readAsText(file);
-    });
-
-    document.getElementById("resetBtn").addEventListener("click", () => {
-      if (confirm("Wirklich alle Daten zurücksetzen?")) {
-        localStorage.removeItem(STORAGE_KEY);
-        state = loadState();
-        populateDropdowns();
-        render();
+        container.appendChild(yearDet);
       }
-    });
+    }
 
-    // Tabs unten
-    document.getElementById("tabCurrent").addEventListener("click", () => {
-      document.getElementById("tabCurrent").classList.add("active");
-      document.getElementById("tabArchive").classList.remove("active");
-      document.getElementById("archiveArea").style.display = "none";
-    });
-    document.getElementById("tabArchive").addEventListener("click", () => {
-      document.getElementById("tabArchive").classList.add("active");
-      document.getElementById("tabCurrent").classList.remove("active");
-      document.getElementById("archiveArea").style.display = "block";
-    });
+    function switchTab(tab) {
+      const isCurrent = tab === "current";
+      document.getElementById("viewCurrent").style.display = isCurrent ? "block" : "none";
+      document.getElementById("viewArchive").style.display = isCurrent ? "none" : "block";
+      document.getElementById("tabCurrent").classList.toggle("active", isCurrent);
+      document.getElementById("tabArchive").classList.toggle("active", !isCurrent);
+    }
 
-    // Ein-Klick PDF-Export mit Zeitstempel
-    document.getElementById("pdfBtn").addEventListener("click", () => {
-      const now = new Date();
-      const stamp = now.toLocaleString("de-DE", {
+    function exportAllAsPDF() {
+      const nowStamp = new Intl.DateTimeFormat("de-DE", {
         timeZone: "Europe/Berlin",
-        day: "2-digit", month: "2-digit", year: "numeric",
-        hour: "2-digit", minute: "2-digit"
-      }) + " Uhr";
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      }).format(new Date()) + " Uhr";
 
-      document.getElementById("print-timestamp").textContent = `Stand: ${stamp}`;
-      const dates = getAllDatesSortedDesc();
-      const total = getTotalEarned();
+      document.getElementById("printTimestamp").textContent = `Exportiert am: ${nowStamp}`;
 
-      const rows = dates.map(iso => `
-        <tr>
-          <td>${formatDE(iso)}</td>
-          <td>${state.entries[iso]} €</td>
-        </tr>
-      `).join("");
+      const decRows = Object.entries(state.dec2026)
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([d, v]) => `<tr><td>${d}.12.2026</td><td>${v} €</td></tr>`)
+        .join("");
 
-      const area = document.getElementById("printDataArea");
-      area.style.display = "block";
-      area.innerHTML = `
-        <table class="print-table">
-          <thead>
-            <tr><th>Datum</th><th>Trinkgeld</th></tr>
-          </thead>
-          <tbody>${rows}</tbody>
-          <tfoot>
-            <tr><th>Gesamt</th><th>${total} €</th></tr>
-          </tfoot>
+      const decSum = Object.values(state.dec2026).reduce((acc, v) => acc + (Number(v) || 0), 0);
+      const preDec = Number(state.preDec2026BlocksTotal) || 0;
+      const totalAll = preDec + decSum;
+
+      let archiveHtml = "";
+      for (const [year, months] of Object.entries(state.archive)) {
+        for (const [month, items] of Object.entries(months)) {
+          const itemStr = items.map(([d, v]) => `${d}: ${typeof v === "number" ? `${v} €` : v}`).join(" | ");
+          archiveHtml += `<tr><td>${year} – ${month}</td><td>${itemStr}</td></tr>`;
+        }
+      }
+
+      document.getElementById("printContent").innerHTML = `
+        <h3>Übersicht</h3>
+        <p>
+          Vorherige Blöcke (bis Nov 2026): <strong>${preDec} €</strong><br/>
+          Dezember 2026: <strong>${decSum} €</strong><br/>
+          Gesamt: <strong>${totalAll} €</strong> | Gebucht / Überwiesen: <strong>${Number(state.transferredFrom2026) || 0} €</strong>
+        </p>
+        <h3>Dezember 2026</h3>
+        <table>
+          <thead><tr><th>Tag</th><th>Trinkgeld</th></tr></thead>
+          <tbody>${decRows || "<tr><td colspan='2'>Keine Einträge</td></tr>"}</tbody>
+        </table>
+        <h3>Archiv (2023–2026)</h3>
+        <table>
+          <thead><tr><th>Bereich</th><th>Einträge</th></tr></thead>
+          <tbody>${archiveHtml || "<tr><td colspan='2'>Keine Einträge</td></tr>"}</tbody>
         </table>
       `;
 
       window.print();
-      area.style.display = "none";
-    });
+    }
 
-    populateDropdowns();
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "trinkgeld-backup-zerwas.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          state = {
+            ...cloneDefaults(),
+            ...parsed,
+            dec2026: { ...(parsed.dec2026 || {}) }
+          };
+          saveState();
+          render();
+        } catch {
+          alert("Backup-Datei konnte nicht gelesen werden.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    initControls();
     render();
   </script>
 </body>
