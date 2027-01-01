@@ -136,24 +136,9 @@
     .ampel.green { background: rgba(20, 83, 45, 0.35); border-color: #22c55e; }
     .open-summary { font-size: 1.05rem; font-weight: 800; }
 
-    .month-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
-    }
-    .month-tile {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      line-height: 1.1;
-    }
-    .month-rate {
-      font-size: 0.58rem;
-      color: var(--muted);
-      margin-bottom: 2px;
-      letter-spacing: 0.02em;
-    }
+    .month-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .month-tile { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+    .month-rate { font-size: 0.58rem; color: var(--muted); margin-bottom: 2px; letter-spacing: 0.02em; }
     .month-chip {
       font-size: 0.72rem;
       font-weight: 700;
@@ -185,29 +170,15 @@
     .archive-item:last-child { border-bottom: none; }
     .status-line { font-size: 0.82rem; color: var(--muted); margin-top: 10px; }
 
-    .pdf-box {
-      grid-column: 1 / -1;
-      text-align: center;
-    }
-    .pdf-btn {
-      width: 100%;
-      padding: 12px 16px;
-      font-weight: 700;
-      cursor: pointer;
-    }
+    .pdf-box { grid-column: 1 / -1; text-align: center; }
+    .pdf-btn { width: 100%; padding: 12px 16px; font-weight: 700; cursor: pointer; }
 
-    #printHeader { display: none; }
-    #printContent { display: none; }
-
+    #printHeader, #printContent { display: none; }
     @media print {
       body { background: #fff; color: #000; padding: 0; font-size: 11px; }
       .wrap, .card, details { display: none !important; }
       #printHeader, #printContent { display: block !important; }
-      #printHeader {
-        border-bottom: 2px solid #000;
-        padding-bottom: 8px;
-        margin-bottom: 12px;
-      }
+      #printHeader { border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 12px; }
       table { width: 100%; border-collapse: collapse; margin-top: 8px; }
       th, td { border: 1px solid #999; padding: 4px 6px; text-align: left; }
     }
@@ -232,7 +203,7 @@
       <section id="viewCurrent">
         <div class="entry-bar">
           <label>
-            Tag (Dez 2026)
+            Tag (Jan 2027)
             <select id="daySelect"></select>
           </label>
           <label>
@@ -284,7 +255,7 @@
       <div id="statsBox" class="status-line"></div>
 
       <div class="tabs">
-        <button id="tabCurrent" class="tab active" onclick="switchTab('current')">Aktuell (Dez 2026)</button>
+        <button id="tabCurrent" class="tab active" onclick="switchTab('current')">Aktuell (Jan 2027)</button>
         <button id="tabArchive" class="tab" onclick="switchTab('archive')">Archiv (2023–2026)</button>
       </div>
     </aside>
@@ -295,13 +266,20 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v10";
+    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v11";
+    const LEGACY_KEY = "zerwas_trinkgeld_tracker_v10";
+
+    const DEFAULT_DEC_2026 = {
+      "01": 13, "02": 10, "03": 2, "04": 2, "07": 5, "08": 15, "09": 12,
+      "12": 8, "13": 0, "14": 17, "15": 10, "16": 2, "17": 6, "19": 5,
+      "20": 0, "21": 2, "22": 1, "23": 13, "29": 11, "30": 5
+    };
 
     const DEFAULT_STATE = {
       lastSavedAt: null,
-      transferredFrom2026: 1400,
-      preDec2026BlocksTotal: 1587,
-      blockDisplayOffset: 100,
+      transferredTotal: 1400,
+      baseBeforeJan2027: 1587 + Object.values(DEFAULT_DEC_2026).reduce((a, b) => a + b, 0),
+      jan2027: {},
       archive: {
         "2023": {
           "Januar": [["01.01.2023", 5], ["04.01.2023", 8], ["05.01.2023", 7], ["06.01.2023", 4], ["07.01.2023", 2]],
@@ -314,32 +292,11 @@
           "Dezember": [["01.12.2025", 7], ["02.12.2025", 18], ["30.12.2025", 10]]
         },
         "2026": {
-          "Januar–November": [["2026", "100-€-Blöcke"]]
+          "Januar–November": [["2026", "100-€-Blöcke"]],
+          "Dezember": Object.entries(DEFAULT_DEC_2026).map(([d, v]) => [`${d}.12.2026`, v])
         }
-      },
-      dec2026: {
-        "01": 13,
-        "02": 10,
-        "03": 2,
-        "04": 2,
-        "07": 5,
-        "08": 15,
-        "09": 12,
-        "12": 8,
-        "13": 0,
-        "14": 17,
-        "15": 10,
-        "16": 2,
-        "17": 6,
-        "19": 5,
-        "20": 0,
-        "21": 2,
-        "22": 1,
-        "23": 13
       }
     };
-
-    let state = loadState();
 
     function cloneDefaults() {
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -348,29 +305,52 @@
     function formatBerlinNow() {
       return new Intl.DateTimeFormat("de-DE", {
         timeZone: "Europe/Berlin",
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit"
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
       }).format(new Date()) + " Uhr";
     }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return cloneDefaults();
-        const parsed = JSON.parse(raw);
-        return {
-          ...cloneDefaults(),
-          ...parsed,
-          dec2026: { ...(parsed.dec2026 || {}) }
-        };
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            ...cloneDefaults(),
+            ...parsed,
+            jan2027: { ...(parsed.jan2027 || {}) },
+            archive: { ...cloneDefaults().archive, ...(parsed.archive || {}) }
+          };
+        }
+        const legacyRaw = localStorage.getItem(LEGACY_KEY);
+        if (legacyRaw) {
+          const legacy = JSON.parse(legacyRaw);
+          const decEntries = { ...DEFAULT_DEC_2026, ...(legacy.dec2026 || {}) };
+          const decSum = Object.values(decEntries).reduce((a, b) => a + (Number(b) || 0), 0);
+          const base = (Number(legacy.preDec2026BlocksTotal) || 1587) + decSum;
+          const migrated = {
+            ...cloneDefaults(),
+            transferredTotal: Number(legacy.transferredFrom2026) || 1400,
+            baseBeforeJan2027: base,
+            archive: {
+              ...cloneDefaults().archive,
+              ...(legacy.archive || {}),
+              "2026": {
+                ...((legacy.archive && legacy.archive["2026"]) || { "Januar–November": [["2026", "100-€-Blöcke"]] }),
+                "Dezember": Object.entries(decEntries).sort((a, b) => a[0].localeCompare(b[0])).map(([d, v]) => [`${d}.12.2026`, v])
+              }
+            }
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+          return migrated;
+        }
+        return cloneDefaults();
       } catch {
         return cloneDefaults();
       }
     }
+
+    let state = loadState();
 
     function saveState() {
       state.lastSavedAt = formatBerlinNow();
@@ -381,21 +361,28 @@
     function updateSyncBanner() {
       const el = document.getElementById("syncText");
       if (!el) return;
-      const stamp = state.lastSavedAt || formatBerlinNow();
-      el.textContent = `Gespeichert (Gerät): ${stamp}`;
+      el.textContent = `Gespeichert (Gerät): ${state.lastSavedAt || formatBerlinNow()}`;
     }
 
     function getProgressGradient(pct) {
       const p = Math.max(0, Math.min(100, pct));
       const hue = Math.round((p / 100) * 120);
-      const startColor = "hsl(0, 82%, 34%)";
-      const endColor = `hsl(${hue}, 88%, ${p >= 100 ? 52 : 46}%)`;
-      return `linear-gradient(90deg, ${startColor}, ${endColor})`;
+      return `linear-gradient(90deg, hsl(0, 82%, 34%), hsl(${hue}, 88%, ${p >= 100 ? 52 : 46}%))`;
     }
 
-    function getLatestEntryDay() {
-      const keys = Object.keys(state.dec2026 || {}).sort((a, b) => a.localeCompare(b));
-      return keys.length ? keys[keys.length - 1] : "30";
+    function getMonthLabelsFromJan2026(count) {
+      const names = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+      const shortNames = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        const year = 2026 + Math.floor(i / 12);
+        const m = i % 12;
+        out.push({
+          full: `${names[m]} ${year}`,
+          short: `${shortNames[m]} ${String(year).slice(-2)}`
+        });
+      }
+      return out;
     }
 
     function initControls() {
@@ -404,14 +391,12 @@
       daySelect.innerHTML = "";
       amountSelect.innerHTML = "";
 
-      const defaultDay = getLatestEntryDay();
-
       for (let d = 1; d <= 31; d++) {
         const key = String(d).padStart(2, "0");
         const opt = document.createElement("option");
         opt.value = key;
-        opt.textContent = `${key}.12.2026`;
-        if (key === defaultDay) opt.selected = true;
+        opt.textContent = `${key}.01.2027`;
+        if (key === "01") opt.selected = true;
         daySelect.appendChild(opt);
       }
 
@@ -419,15 +404,14 @@
         const opt = document.createElement("option");
         opt.value = String(eur);
         opt.textContent = `${eur} €`;
-        if (eur === 0) opt.selected = true;
         amountSelect.appendChild(opt);
       }
 
-      const existing = state.dec2026[daySelect.value];
-      if (typeof existing === "number") amountSelect.value = String(existing);
+      const existing = state.jan2027[daySelect.value];
+      amountSelect.value = typeof existing === "number" ? String(existing) : "0";
 
       daySelect.addEventListener("change", () => {
-        const val = state.dec2026[daySelect.value];
+        const val = state.jan2027[daySelect.value];
         amountSelect.value = typeof val === "number" ? String(val) : "0";
       });
     }
@@ -435,20 +419,20 @@
     function saveCurrentDay() {
       const day = document.getElementById("daySelect").value;
       const amount = parseInt(document.getElementById("amountSelect").value, 10) || 0;
-      state.dec2026[day] = amount;
+      state.jan2027[day] = amount;
       saveState();
       render();
     }
 
     function removeCurrentDay() {
       const day = document.getElementById("daySelect").value;
-      delete state.dec2026[day];
+      delete state.jan2027[day];
       saveState();
       render();
     }
 
     function addTransfer(amount) {
-      state.transferredFrom2026 += Math.max(0, Math.round(amount));
+      state.transferredTotal = (Number(state.transferredTotal) || 0) + Math.max(0, Math.round(amount));
       saveState();
       render();
     }
@@ -461,37 +445,13 @@
       input.value = "";
     }
 
-    function getBlockLabel(index) {
-      const names = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-      const shortNames = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
-      if (index < 12) {
-        return {
-          full: `${names[index]} 2026`,
-          short: `${shortNames[index]} 26`
-        };
-      }
-      const extra = index - 11;
-      return {
-        full: `Block ${index + 1} (ab 2027 +${extra})`,
-        short: `B${index + 1}`
-      };
-    }
-
-    function getMonthLabelsFrom2026(count) {
-      const out = [];
-      for (let i = 0; i < count; i++) {
-        out.push(getBlockLabel(i));
-      }
-      return out;
-    }
-
     function buildDayRow(item) {
       const row = document.createElement("div");
       row.className = "day-row";
       const colorClass = item.eur >= 5 ? "ok" : "low";
       row.innerHTML = `
         <div class="day-top">
-          <strong>${item.day}.12.2026</strong>
+          <strong>${item.day}.01.2027</strong>
           <span class="amount-pill ${colorClass}">${item.eur} €</span>
         </div>
         <div class="bar-wrap">
@@ -510,23 +470,16 @@
     }
 
     function render() {
-      const ascEntries = Object.entries(state.dec2026).sort((a, b) => a[0].localeCompare(b[0]));
-      const blockOffset = Number(state.blockDisplayOffset) || 0;
-
-      let runningTotal = Number(state.preDec2026BlocksTotal) || 0;
-      let blockRunningTotal = runningTotal + blockOffset;
+      const ascEntries = Object.entries(state.jan2027).sort((a, b) => a[0].localeCompare(b[0]));
+      let runningTotal = Number(state.baseBeforeJan2027) || 0;
       const computedRows = [];
 
       for (const [day, rawEur] of ascEntries) {
         const eur = Math.max(0, Math.round(Number(rawEur) || 0));
         runningTotal += eur;
-        blockRunningTotal += eur;
-
-        const mod = blockRunningTotal % 100;
-        const inBlock = mod === 0 && blockRunningTotal > 0 ? 100 : mod;
-        const remaining = 100 - inBlock;
-
-        computedRows.push({ day, eur, inBlock, remaining });
+        const mod = runningTotal % 100;
+        const inBlock = mod === 0 && runningTotal > 0 ? 100 : mod;
+        computedRows.push({ day, eur, inBlock, remaining: 100 - inBlock });
       }
 
       const newestFirst = computedRows.reverse();
@@ -539,25 +492,23 @@
       olderContainer.innerHTML = "";
 
       if (newestFirst.length === 0) {
-        recentContainer.innerHTML = `<div class="sub">0 €</div>`;
+        recentContainer.innerHTML = `<div class="sub">Noch keine Einträge in Januar 2027 – heute (01.01.2027) ist ausgewählt.</div>`;
         olderDetails.style.display = "none";
       } else {
-        const recent = newestFirst.slice(0, 2);
+        newestFirst.slice(0, 2).forEach(item => recentContainer.appendChild(buildDayRow(item)));
         const older = newestFirst.slice(2);
-        recent.forEach((item) => recentContainer.appendChild(buildDayRow(item)));
-
         if (older.length === 0) {
           olderDetails.style.display = "none";
         } else {
           olderDetails.style.display = "block";
           olderSummary.textContent = `Ältere Tage (${older.length})`;
-          older.forEach((item) => olderContainer.appendChild(buildDayRow(item)));
+          older.forEach(item => olderContainer.appendChild(buildDayRow(item)));
         }
       }
 
-      const fullBlocks = Math.floor(blockRunningTotal / 100);
-      const remainder = blockRunningTotal % 100;
-      const labels = getMonthLabelsFrom2026(fullBlocks + 1);
+      const fullBlocks = Math.floor(runningTotal / 100);
+      const remainder = runningTotal % 100;
+      const labels = getMonthLabelsFromJan2026(fullBlocks + 1);
 
       const activeBlock = labels[labels.length - 1];
       document.getElementById("activeBlockBox").innerHTML = `
@@ -576,13 +527,14 @@
         </div>
       `;
 
-      const pastLabels = labels.slice(0, -1).reverse();
+      const completedMonths = labels.slice(0, -1);
+      const pastReversed = [...completedMonths].reverse();
       const pastBlocksGrid = document.getElementById("pastBlocksGrid");
       const pastBlocksSummary = document.getElementById("pastBlocksSummary");
       pastBlocksGrid.innerHTML = "";
-      pastBlocksSummary.textContent = `Bisherige Blöcke (${pastLabels.length})`;
+      pastBlocksSummary.textContent = `Bisherige Blöcke (${pastReversed.length})`;
 
-      pastLabels.forEach((item) => {
+      pastReversed.forEach(item => {
         const card = document.createElement("div");
         card.className = "block full";
         card.innerHTML = `
@@ -597,24 +549,22 @@
         pastBlocksGrid.appendChild(card);
       });
 
-      const transferred = Number(state.transferredFrom2026) || 0;
+      const transferred = Number(state.transferredTotal) || 0;
       const paidBlocks = Math.floor(transferred / 100);
-      const completedMonths = labels.slice(0, -1);
-      const openMonthsCount = Math.max(0, completedMonths.length - paidBlocks);
+      const openBlocksCount = Math.max(0, fullBlocks - paidBlocks);
 
       const ampel = document.getElementById("ampelBox");
       const summaryEl = document.getElementById("openMonthsSummary");
-
       ampel.classList.remove("red", "yellow", "green");
-      if (openMonthsCount === 0) {
+      if (openBlocksCount === 0) {
         ampel.classList.add("green");
         summaryEl.textContent = "0 offen";
-      } else if (openMonthsCount <= 2) {
+      } else if (openBlocksCount <= 2) {
         ampel.classList.add("yellow");
-        summaryEl.textContent = `${openMonthsCount} offen`;
+        summaryEl.textContent = `${openBlocksCount} offen`;
       } else {
         ampel.classList.add("red");
-        summaryEl.textContent = `${openMonthsCount} offen`;
+        summaryEl.textContent = `${openBlocksCount} offen`;
       }
 
       const chipsEl = document.getElementById("monthChips");
@@ -664,17 +614,15 @@
     }
 
     function exportAllAsPDF() {
-      const nowStamp = formatBerlinNow();
-      document.getElementById("printTimestamp").textContent = `Exportiert am: ${nowStamp}`;
+      document.getElementById("printTimestamp").textContent = `Exportiert am: ${formatBerlinNow()}`;
+      const janSum = Object.values(state.jan2027).reduce((a, b) => a + (Number(b) || 0), 0);
+      const base = Number(state.baseBeforeJan2027) || 0;
+      const totalAll = base + janSum;
 
-      const decRows = Object.entries(state.dec2026)
+      const janRows = Object.entries(state.jan2027)
         .sort((a, b) => a[0].localeCompare(b[0]))
-        .map(([d, v]) => `<tr><td>${d}.12.2026</td><td>${v} €</td></tr>`)
+        .map(([d, v]) => `<tr><td>${d}.01.2027</td><td>${v} €</td></tr>`)
         .join("");
-
-      const decSum = Object.values(state.dec2026).reduce((acc, v) => acc + (Number(v) || 0), 0);
-      const preDec = Number(state.preDec2026BlocksTotal) || 0;
-      const totalAll = preDec + decSum;
 
       let archiveHtml = "";
       for (const [year, months] of Object.entries(state.archive)) {
@@ -687,22 +635,15 @@
       document.getElementById("printContent").innerHTML = `
         <h3>Übersicht</h3>
         <p>
-          Vorherige Blöcke (bis Nov 2026): <strong>${preDec} €</strong><br/>
-          Dezember 2026: <strong>${decSum} €</strong><br/>
-          Gesamt: <strong>${totalAll} €</strong> | Gebucht / Überwiesen: <strong>${Number(state.transferredFrom2026) || 0} €</strong>
+          Stand bis Ende Dez 2026: <strong>${base} €</strong><br/>
+          Januar 2027: <strong>${janSum} €</strong><br/>
+          Gesamt: <strong>${totalAll} €</strong> | Gebucht / Überwiesen: <strong>${Number(state.transferredTotal) || 0} €</strong>
         </p>
-        <h3>Dezember 2026</h3>
-        <table>
-          <thead><tr><th>Tag</th><th>Trinkgeld</th></tr></thead>
-          <tbody>${decRows || "<tr><td colspan='2'>Keine Einträge</td></tr>"}</tbody>
-        </table>
+        <h3>Januar 2027</h3>
+        <table><thead><tr><th>Tag</th><th>Trinkgeld</th></tr></thead><tbody>${janRows || "<tr><td colspan='2'>Keine Einträge</td></tr>"}</tbody></table>
         <h3>Archiv (2023–2026)</h3>
-        <table>
-          <thead><tr><th>Bereich</th><th>Einträge</th></tr></thead>
-          <tbody>${archiveHtml || "<tr><td colspan='2'>Keine Einträge</td></tr>"}</tbody>
-        </table>
+        <table><thead><tr><th>Bereich</th><th>Einträge</th></tr></thead><tbody>${archiveHtml || "<tr><td colspan='2'>Keine Einträge</td></tr>"}</tbody></table>
       `;
-
       window.print();
     }
 
