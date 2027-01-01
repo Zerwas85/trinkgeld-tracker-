@@ -52,6 +52,26 @@
     h2 { margin: 16px 0 10px; font-size: 1.05rem; color: #fca5a5; }
     .sub { color: var(--muted); font-size: 0.88rem; }
 
+    .sync-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(22, 163, 74, 0.14);
+      border: 1px solid rgba(22, 163, 74, 0.45);
+      color: #bbf7d0;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+
     .tabs { display: flex; gap: 8px; margin: 12px 0 0; }
     .tab {
       flex: 1;
@@ -204,6 +224,10 @@
     <main class="card">
       <h1>Trinkgeld-Tracker</h1>
       <div class="sub">Schwarz-Rot • Nur volle Euros • Kompaktansicht</div>
+      <div id="syncBanner" class="sync-banner">
+        <span class="sync-dot"></span>
+        <span id="syncText">Gespeichert: wird geprüft…</span>
+      </div>
 
       <section id="viewCurrent">
         <div class="entry-bar">
@@ -255,10 +279,6 @@
           <input id="customTransfer" type="number" min="1" step="1" placeholder="€" style="width:100%;" />
           <button class="btn-ghost" onclick="addCustomTransfer()">Buchen</button>
         </div>
-        <button class="btn-ghost" onclick="exportBackup()">Backup (.json)</button>
-        <button class="btn-ghost" onclick="document.getElementById('backupInput').click()">Backup laden</button>
-        <button class="btn-ghost" onclick="resetToCleanDefaults()">Reset</button>
-        <input id="backupInput" type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
       </div>
 
       <div id="statsBox" class="status-line"></div>
@@ -278,6 +298,7 @@
     const STORAGE_KEY = "zerwas_trinkgeld_tracker_v10";
 
     const DEFAULT_STATE = {
+      lastSavedAt: null,
       transferredFrom2026: 1400,
       preDec2026BlocksTotal: 1587,
       blockDisplayOffset: 100,
@@ -324,6 +345,18 @@
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
 
+    function formatBerlinNow() {
+      return new Intl.DateTimeFormat("de-DE", {
+        timeZone: "Europe/Berlin",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      }).format(new Date()) + " Uhr";
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -340,24 +373,16 @@
     }
 
     function saveState() {
+      state.lastSavedAt = formatBerlinNow();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateSyncBanner();
     }
 
-    function resetToCleanDefaults() {
-      state = cloneDefaults();
-      saveState();
-      render();
-    }
-
-    function getBerlinToday() {
-      const parts = new Intl.DateTimeFormat("de-DE", {
-        timeZone: "Europe/Berlin",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-      }).formatToParts(new Date());
-      const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
-      return { year: map.year, month: map.month, day: map.day };
+    function updateSyncBanner() {
+      const el = document.getElementById("syncText");
+      if (!el) return;
+      const stamp = state.lastSavedAt || formatBerlinNow();
+      el.textContent = `Gespeichert (Gerät): ${stamp}`;
     }
 
     function getProgressGradient(pct) {
@@ -368,14 +393,18 @@
       return `linear-gradient(90deg, ${startColor}, ${endColor})`;
     }
 
+    function getLatestEntryDay() {
+      const keys = Object.keys(state.dec2026 || {}).sort((a, b) => a.localeCompare(b));
+      return keys.length ? keys[keys.length - 1] : "30";
+    }
+
     function initControls() {
       const daySelect = document.getElementById("daySelect");
       const amountSelect = document.getElementById("amountSelect");
       daySelect.innerHTML = "";
       amountSelect.innerHTML = "";
 
-      const today = getBerlinToday();
-      const defaultDay = (today.year === "2026" && today.month === "12") ? today.day : "24";
+      const defaultDay = getLatestEntryDay();
 
       for (let d = 1; d <= 31; d++) {
         const key = String(d).padStart(2, "0");
@@ -432,17 +461,26 @@
       input.value = "";
     }
 
-    function getMonthLabelsFrom2026(count) {
+    function getBlockLabel(index) {
       const names = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
       const shortNames = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+      if (index < 12) {
+        return {
+          full: `${names[index]} 2026`,
+          short: `${shortNames[index]} 26`
+        };
+      }
+      const extra = index - 11;
+      return {
+        full: `Block ${index + 1} (ab 2027 +${extra})`,
+        short: `B${index + 1}`
+      };
+    }
+
+    function getMonthLabelsFrom2026(count) {
       const out = [];
       for (let i = 0; i < count; i++) {
-        const year = 2026 + Math.floor(i / 12);
-        const m = i % 12;
-        out.push({
-          full: `${names[m]} ${year}`,
-          short: `${shortNames[m]} ${String(year).slice(-2)}`
-        });
+        out.push(getBlockLabel(i));
       }
       return out;
     }
@@ -596,6 +634,7 @@
         <strong>${runningTotal} €</strong> / <strong>${transferred} €</strong>
       `;
 
+      updateSyncBanner();
       renderArchive();
     }
 
@@ -625,16 +664,7 @@
     }
 
     function exportAllAsPDF() {
-      const nowStamp = new Intl.DateTimeFormat("de-DE", {
-        timeZone: "Europe/Berlin",
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit"
-      }).format(new Date()) + " Uhr";
-
+      const nowStamp = formatBerlinNow();
       document.getElementById("printTimestamp").textContent = `Exportiert am: ${nowStamp}`;
 
       const decRows = Object.entries(state.dec2026)
@@ -674,37 +704,6 @@
       `;
 
       window.print();
-    }
-
-    function exportBackup() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "trinkgeld-backup-zerwas.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function importBackup(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result));
-          state = {
-            ...cloneDefaults(),
-            ...parsed,
-            dec2026: { ...(parsed.dec2026 || {}) }
-          };
-          saveState();
-          render();
-        } catch {
-          alert("Backup-Datei konnte nicht gelesen werden.");
-        }
-      };
-      reader.readAsText(file);
     }
 
     initControls();
