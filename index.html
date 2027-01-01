@@ -3,712 +3,1259 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Trinkgeld-Tracker – Zerwas</title>
+  <meta name="theme-color" content="#050811" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-513.png" />
+  <link rel="apple-touch-icon" sizes="512x512" href="./icon-513.png" />
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#dc2626" />
-  <link rel="icon" type="image/png" href="./icon-512.png" />
+  <title>Schwedt Trinkgeld-Logbuch</title>
   <style>
     :root {
-      --bg: #09090b;
-      --panel: #141418;
-      --panel-2: #1c1c22;
-      --border: #2c181d;
-      --red: #dc2626;
-      --green: #16a34a;
-      --yellow: #eab308;
-      --text: #f4f4f5;
-      --muted: #a1a1aa;
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #e2e8f0;
+      --border: #334155;
+      --frame-gold: rgba(250, 204, 21, 0.55);
+      --floor-green: rgba(34, 197, 94, 0.55);
+      --floor-yellow: rgba(250, 204, 21, 0.62);
+      --floor-red: rgba(220, 38, 38, 0.64);
+      --tip-gold: #facc15;
+      --tip-green: #4ade80;
+      --tip-red: #f87171;
+      --accent: #38bdf8;
     }
-
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.45;
+      padding: 10px;
+      padding-bottom: 64px;
     }
-
-    .wrap {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 16px;
-      display: grid;
-      grid-template-columns: 1fr 310px;
-      gap: 16px;
+    #errBox {
+      display: none;
+      background: #7f1d1d;
+      border: 1px solid #f87171;
+      color: #fef2f2;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+      white-space: pre-wrap;
     }
-    @media (max-width: 900px) {
-      .wrap { grid-template-columns: 1fr; }
+    @keyframes blinkSlow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
     }
-
-    .card {
+    @keyframes blinkUltra {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.08; }
+    }
+    header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
       background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-    }
-
-    h1 { margin: 0 0 4px; font-size: 1.35rem; }
-    h2 { margin: 16px 0 10px; font-size: 1.05rem; color: #fca5a5; }
-    .sub { color: var(--muted); font-size: 0.88rem; }
-
-    .tabs { display: flex; gap: 8px; margin: 12px 0 0; }
-    .tab {
-      flex: 1;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
-      padding: 8px 14px;
+      padding: 10px 12px;
       border-radius: 10px;
-      cursor: pointer;
-      font-weight: 600;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
     }
-    .tab.active { background: var(--red); border-color: var(--red); color: #fff; }
+    .speed-hud {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 16px;
+      border-radius: 12px;
+      border: 2.5px solid #38bdf8;
+      background: rgba(8, 25, 44, 0.96);
+      color: #38bdf8;
+      font-weight: 900;
+      line-height: 1;
+      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .speed-hud .gps-tag {
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      opacity: 0.9;
+    }
+    .speed-hud .speed-val {
+      font-size: 1.55rem;
+      letter-spacing: 0.02em;
+    }
+    .speed-hud .speed-val span {
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-left: 4px;
+      opacity: 0.9;
+    }
+    .speed-hud .gps-sub {
+      font-size: 0.76rem;
+      font-weight: 700;
+      opacity: 0.9;
+    }
+    .speed-hud.blink-slow { animation: blinkSlow 0.95s infinite; }
+    .speed-hud.blink-ultra { animation: blinkUltra 0.16s infinite; }
 
-    .entry-bar {
+    .header-bottom-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      align-items: end;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      padding: 12px;
-      border-radius: 12px;
-      margin-bottom: 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
-    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--muted); }
-    select, button, input[type="number"] {
-      background: #0f0f13;
-      color: var(--text);
-      border: 1px solid #3f2027;
-      border-radius: 9px;
-      padding: 8px 10px;
-      font-size: 0.95rem;
-    }
-    .btn-red { background: var(--red); border-color: var(--red); color: #fff; font-weight: 700; cursor: pointer; }
-    .btn-ghost { background: var(--panel-2); cursor: pointer; font-weight: 600; }
+    .header-meta-block { display: flex; flex-direction: column; gap: 2px; }
+    h1 { font-size: 1.05rem; margin: 0; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
-    .day-list { display: flex; flex-direction: column; gap: 6px; }
-    .day-row {
-      background: var(--panel-2);
+    .sync-badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #475569;
+      background: #0b1220;
+      color: #cbd5e1;
+      width: fit-content;
+      margin-top: 2px;
+    }
+    .sync-badge.ok { border-color: #22c55e; color: #86efac; }
+    .sync-badge.warn { border-color: #eab308; color: #fde047; }
+    .sync-badge.err { border-color: #f87171; color: #fecaca; }
+
+    .date-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 8px 10px;
-      cursor: pointer;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
     }
-    .day-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 0.9rem; }
-    .amount-pill { padding: 2px 9px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
-    .ok { background: rgba(22, 163, 74, 0.2); color: #86efac; border: 1px solid rgba(22,163,74,0.45); }
-    .low { background: rgba(220, 38, 38, 0.2); color: #fca5a5; border: 1px solid rgba(220,38,38,0.45); }
+    .date-bar label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
 
-    .bar-wrap { width: 100%; height: 7px; background: #0b0b0e; border-radius: 999px; overflow: hidden; }
-    .bar-fill { height: 100%; transition: width 0.2s ease, background 0.2s ease; }
-    .bar-meta { display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--muted); margin-top: 3px; }
-
-    .blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin-top: 8px; }
-    .block { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
-    .block.full { border-color: rgba(22,163,74,0.5); }
-    .block.active-block { border-color: var(--red); }
-
-    .ampel { border-radius: 12px; padding: 14px; margin-bottom: 12px; border: 1px solid transparent; }
-    .ampel.red { background: rgba(127, 29, 29, 0.35); border-color: #ef4444; }
-    .ampel.yellow { background: rgba(161, 98, 7, 0.3); border-color: #eab308; }
-    .ampel.green { background: rgba(20, 83, 45, 0.35); border-color: #22c55e; }
-    .open-summary { font-size: 1.05rem; font-weight: 800; }
-
-    .month-chips {
+    .nearest-box {
+      background: linear-gradient(135deg, #0b2540 0%, #103252 100%);
+      border: 2px solid #38bdf8;
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+    .nearest-box.gold {
+      background: linear-gradient(135deg, #2d2407 0%, #463506 100%);
+      border-color: var(--tip-gold);
+    }
+    .nearest-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .nearest-caption {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #7dd3fc;
+      font-weight: 900;
+    }
+    .nearest-box.gold .nearest-caption { color: var(--tip-gold); }
+    .nearest-main { font-size: 1.02rem; font-weight: 900; margin-top: 3px; color: #f8fafc; }
+    .nearest-sub { font-size: 0.82rem; color: #e2e8f0; margin-top: 2px; }
+    .nearest-dist {
+      font-size: 1rem;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .nearest-actions {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-top: 10px;
-    }
-    .month-tile {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      line-height: 1.1;
-    }
-    .month-rate {
-      font-size: 0.58rem;
-      color: var(--muted);
-      margin-bottom: 2px;
-      letter-spacing: 0.02em;
-    }
-    .month-chip {
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 3px 7px;
-      border-radius: 6px;
-      border: 1px solid transparent;
-    }
-    .month-chip.paid {
-      background: rgba(22, 163, 74, 0.22);
-      color: #86efac;
-      border-color: rgba(22, 163, 74, 0.5);
-    }
-    .month-chip.open {
-      background: rgba(220, 38, 38, 0.25);
-      color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.65);
     }
 
-    .stack { display: flex; flex-direction: column; gap: 8px; }
-    details {
+    .waypoint-big-btn {
+      width: 100%;
+      padding: 13px 14px;
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      border-radius: 12px;
+      background: #a16207;
+      border: 2px solid #facc15;
+      color: #ffffff;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    button, select, input, textarea {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
       background: var(--panel-2);
+      color: var(--text);
+      padding: 6px 9px;
+      font-size: 0.9rem;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: #0284c7; border-color: #0284c7; }
+    button.warn { background: #a16207; border-color: #facc15; color: #fff; }
+    button.danger { background: #991b1b; border-color: #991b1b; }
+    button.ghost { background: rgba(15, 23, 42, 0.72); }
+    button.mini { padding: 4px 8px; font-size: 0.78rem; }
+
+    .add-street { display: flex; gap: 6px; margin-bottom: 10px; }
+    .add-street input { flex: 1; }
+
+    details.street {
+      background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 12px;
-      margin-top: 10px;
+      margin-bottom: 8px;
+      overflow: hidden;
     }
-    summary { cursor: pointer; font-weight: 700; color: #fca5a5; }
-    .archive-item { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #2a2a33; font-size: 0.9rem; }
-    .archive-item:last-child { border-bottom: none; }
-    .status-line { font-size: 0.82rem; color: var(--muted); margin-top: 10px; }
-
-    .pdf-box {
-      grid-column: 1 / -1;
-      text-align: center;
-    }
-    .pdf-btn {
-      width: 100%;
-      padding: 12px 16px;
-      font-weight: 700;
+    details.street > summary {
+      list-style: none;
+      padding: 10px 12px;
       cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
     }
-
-    #printHeader { display: none; }
-    #printContent { display: none; }
-
-    @media print {
-      body { background: #fff; color: #000; padding: 0; font-size: 11px; }
-      .wrap, .card, details { display: none !important; }
-      #printHeader, #printContent { display: block !important; }
-      #printHeader {
-        border-bottom: 2px solid #000;
-        padding-bottom: 8px;
-        margin-bottom: 12px;
-      }
-      table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-      th, td { border: 1px solid #999; padding: 4px 6px; text-align: left; }
+    details.street > summary::-webkit-details-marker { display: none; }
+    .meta { color: var(--muted); font-size: 0.8rem; font-weight: 500; text-shadow: 0 1px 2px rgba(0,0,0,0.65); }
+    .street-body { padding: 0 10px 10px; }
+    .house-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      margin-top: 6px;
     }
+    .house-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .dist-badge {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 1px solid #475569;
+      background: rgba(15, 23, 42, 0.9);
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+    .dist-badge.near { border-color: var(--tip-gold); color: var(--tip-gold); }
+    .geo-badge {
+      font-size: 0.72rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+    }
+    .geo-badge.ok { border-color: #22c55e; color: #86efac; }
+    .geo-badge.approx { border-color: #38bdf8; color: #7dd3fc; }
+    .geo-badge.warn { border-color: #eab308; color: #fde047; }
+    .actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    details.note-acc {
+      margin-top: 6px;
+      border-left: 3px solid var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+      border-radius: 6px;
+      padding: 5px 8px;
+    }
+    details.note-acc > summary { cursor: pointer; font-size: 0.82rem; font-weight: 600; }
+
+    .person-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .person-floor-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1 1 auto;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1.5px solid var(--frame-gold);
+      background-color: var(--panel-2);
+      overflow: hidden;
+    }
+    .floor-bg-green { background-image: linear-gradient(90deg, rgba(15, 23, 42, 0.42), var(--floor-green)); }
+    .floor-bg-yellow { background-image: linear-gradient(90deg, rgba(15, 23, 42, 0.42), var(--floor-yellow)); }
+    .floor-bg-red { background-image: linear-gradient(90deg, rgba(15, 23, 42, 0.42), var(--floor-red)); }
+
+    .person-name {
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92);
+    }
+    .name-0 { color: var(--tip-red); }
+    .name-50 { color: var(--tip-green); }
+    .name-100 {
+      color: var(--tip-gold);
+      text-shadow: 0 0 8px rgba(250, 204, 21, 0.45), 0 1px 2px rgba(0, 0, 0, 0.95);
+    }
+    .floor-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255,255,255,0.28);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .trend { display: inline-flex; gap: 3px; align-items: center; flex-shrink: 0; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.65); }
+    .dot.p100 { background: var(--tip-gold); }
+    .dot.p50 { background: var(--tip-green); }
+    .dot.p0 { background: var(--tip-red); }
+    .person-btns { display: flex; gap: 4px; flex-shrink: 0; }
+
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+      color: var(--text);
+      width: min(440px, 95vw);
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 14px;
+    }
+    dialog::backdrop { background: rgba(0,0,0,0.72); }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    details.chance-acc, details.assign-street-acc {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel-2);
+      padding: 8px 10px;
+      margin-bottom: 8px;
+    }
+    details.chance-acc > summary, details.assign-street-acc > summary {
+      cursor: pointer;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      list-style: none;
+    }
+    details.assign-street-acc > summary::-webkit-details-marker { display: none; }
+    .assign-house-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .assign-house-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      background: #0f172a;
+      border: 1px solid #475569;
+    }
+    .create-box {
+      border: 1px solid #0284c7;
+      background: rgba(2, 132, 199, 0.12);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+    .chance-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .chance-btn { padding: 8px 6px; text-align: center; }
+    .chance-btn.active-0 { background: #991b1b; border-color: #f87171; }
+    .chance-btn.active-50 { background: #15803d; border-color: #4ade80; }
+    .chance-btn.active-100 { background: #a16207; border-color: #facc15; }
+    .empty { color: var(--muted); text-align: center; padding: 24px; }
   </style>
 </head>
 <body>
-  <div id="printHeader">
-    <h2 style="margin:0;">Trinkgeld-Tracker</h2>
-    <div id="printTimestamp" style="font-size:12px;color:#333;"></div>
-  </div>
-  <div id="printContent"></div>
-
-  <div class="wrap">
-    <main class="card">
-      <h1>Trinkgeld-Tracker</h1>
-      <div class="sub">Schwarz-Rot • Nur volle Euros • Kompaktansicht</div>
-
-      <section id="viewCurrent">
-        <div class="entry-bar">
-          <label>
-            Tag (Dez 2026)
-            <select id="daySelect"></select>
-          </label>
-          <label>
-            Trinkgeld (€)
-            <select id="amountSelect"></select>
-          </label>
-          <button class="btn-red" onclick="saveCurrentDay()">Eintragen / Aktualisieren</button>
-          <button class="btn-ghost" onclick="removeCurrentDay()">Tag entfernen</button>
-        </div>
-
-        <h2>Letzte 2 Einträge</h2>
-        <div id="recentDays" class="day-list"></div>
-
-        <details id="olderDaysDetails">
-          <summary id="olderDaysSummary">Ältere Tage</summary>
-          <div id="olderDays" class="day-list" style="margin-top:10px;"></div>
-        </details>
-
-        <h2>Aktueller Block</h2>
-        <div id="activeBlockBox"></div>
-
-        <details id="pastBlocksDetails">
-          <summary id="pastBlocksSummary">Bisherige Blöcke</summary>
-          <div id="pastBlocksGrid" class="blocks"></div>
-        </details>
-      </section>
-
-      <section id="viewArchive" style="display:none;">
-        <h2>Archiv</h2>
-        <div id="archiveContainer" class="stack"></div>
-      </section>
-    </main>
-
-    <aside class="card">
-      <h2>Konto-Abgleich</h2>
-      <div id="ampelBox" class="ampel red">
-        <div id="openMonthsSummary" class="open-summary">0 offen</div>
-        <div id="monthChips" class="month-chips"></div>
+  <div id="errBox"></div>
+  <header>
+    <div class="speed-hud" id="speedHud">
+      <span class="gps-tag">GPS</span>
+      <span class="speed-val" id="speedVal">0<span>km/h</span></span>
+      <span class="gps-sub" id="gpsStatus">Warte auf GPS…</span>
+    </div>
+    <div class="header-bottom-row">
+      <div class="header-meta-block">
+        <h1>Schwedt Trinkgeld-Logbuch</h1>
+        <div class="meta" id="summaryMeta">Lokal gespeichert · Alphabetisch</div>
+        <div class="meta" id="backupMeta">Letzte Sicherung: –</div>
+        <span class="sync-badge warn" id="syncBadge">Firebase: Verbinde…</span>
       </div>
+      <nav class="toolbar" aria-label="Hauptnavigation">
+        <button id="geocodeAllBtn" type="button" class="ghost mini">Adressen suchen</button>
+        <button id="exportBtn" type="button" class="mini">Dateien sichern</button>
+        <button id="importBtn" type="button" class="ghost mini">Laden</button>
+        <input id="importFile" type="file" accept=".json,application/json" hidden />
+      </nav>
+    </div>
+  </header>
 
-      <div class="stack">
-        <button class="btn-red" onclick="addTransfer(100)">+ 100 €</button>
-        <div style="display:flex; gap:8px;">
-          <input id="customTransfer" type="number" min="1" step="1" placeholder="€" style="width:100%;" />
-          <button class="btn-ghost" onclick="addCustomTransfer()">Buchen</button>
-        </div>
-        <button class="btn-ghost" onclick="exportBackup()">Backup (.json)</button>
-        <button class="btn-ghost" onclick="document.getElementById('backupInput').click()">Backup laden</button>
-        <button class="btn-ghost" onclick="resetToCleanDefaults()">Reset</button>
-        <input id="backupInput" type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
-      </div>
-
-      <div id="statsBox" class="status-line"></div>
-
-      <div class="tabs">
-        <button id="tabCurrent" class="tab active" onclick="switchTab('current')">Aktuell (Dez 2026)</button>
-        <button id="tabArchive" class="tab" onclick="switchTab('archive')">Archiv (2023–2026)</button>
-      </div>
-    </aside>
-
-    <div class="card pdf-box">
-      <button class="btn-ghost pdf-btn" onclick="exportAllAsPDF()">PDF-Export: Trinkgeld-Tracker (Alle Daten)</button>
+  <div class="date-bar">
+    <label for="activeDateInput">Aktives Datum (heute vorausgewählt):</label>
+    <div class="row">
+      <input type="date" id="activeDateInput" />
+      <button type="button" id="todayBtn" class="mini ghost">Heute</button>
     </div>
   </div>
 
-  <script>
-    const STORAGE_KEY = "zerwas_trinkgeld_tracker_v10";
+  <section class="nearest-box" id="nearestBox" aria-live="polite">
+    <div class="nearest-top">
+      <div>
+        <div class="nearest-caption">Nächste Adresse (bis 70 m)</div>
+        <div class="nearest-main" id="nearestText">Noch kein GPS-Signal</div>
+        <div class="nearest-sub" id="nearestSub"></div>
+      </div>
+      <div class="nearest-dist" id="nearestDist">–</div>
+    </div>
+    <div class="nearest-actions" id="nearestActions" style="display:none;"></div>
+  </section>
 
-    const DEFAULT_STATE = {
-      transferredFrom2026: 1400,
-      preDec2026BlocksTotal: 1587,
-      blockDisplayOffset: 100,
-      archive: {
-        "2023": {
-          "Januar": [["01.01.2023", 5], ["04.01.2023", 8], ["05.01.2023", 7], ["06.01.2023", 4], ["07.01.2023", 2]],
-          "Dezember": [["01.12.2023", 15], ["02.12.2023", 7], ["03.12.2023", 9], ["30.12.2023", 8]]
-        },
-        "2024": {
-          "Dezember": [["01.12.2024", 26], ["02.12.2024", 17], ["23.12.2024", 31], ["30.12.2024", 4]]
-        },
-        "2025": {
-          "Dezember": [["01.12.2025", 7], ["02.12.2025", 18], ["30.12.2025", 10]]
-        },
-        "2026": {
-          "Januar–November": [["2026", "100-€-Blöcke"]]
-        }
-      },
-      dec2026: {
-        "01": 13,
-        "02": 10,
-        "03": 2,
-        "04": 2,
-        "07": 5,
-        "08": 15,
-        "09": 12,
-        "12": 8,
-        "13": 0,
-        "14": 17,
-        "15": 10,
-        "16": 2,
-        "17": 6,
-        "19": 5,
-        "20": 0,
-        "21": 2,
-        "22": 1,
-        "23": 13
+  <button id="saveHereBtn" type="button" class="waypoint-big-btn">Wegpunkt hier setzen / zuordnen</button>
+
+  <form class="add-street" id="addStreetForm">
+    <input id="streetInput" type="text" placeholder="Straße eintragen (z. B. Rosa-Luxemburg-Straße)" required />
+    <button type="submit" class="primary">+ Straße</button>
+  </form>
+
+  <main id="app"></main>
+
+  <dialog id="hereDialog">
+    <h3 style="margin-top:0;">Aktuelle GPS-Position verwenden</h3>
+    <div class="meta" id="hereCoordsText" style="margin-bottom:10px;">Koordinaten: –</div>
+
+    <div class="create-box">
+      <div style="font-weight:800;margin-bottom:6px;">Neu eintragen / ergänzen</div>
+      <form id="hereForm">
+        <div class="field">
+          <label>Straße (vorhanden oder neu)</label>
+          <input id="hereStreet" list="hereStreetSuggestions" type="text" placeholder="z. B. Fritz-Krumach-Straße" required />
+          <datalist id="hereStreetSuggestions"></datalist>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <div class="field" style="flex:1;margin:0;">
+            <label>Hausnummer</label>
+            <input id="hereHouse" type="text" placeholder="z. B. 2D" required />
+          </div>
+          <div class="field" style="flex:1.4;margin:0;">
+            <label>Name / Kürzel</label>
+            <input id="herePerson" type="text" placeholder="z. B. Ricardo Wilke" required />
+          </div>
+        </div>
+        <div class="row" style="margin-bottom:10px;">
+          <select id="hereFloor" style="flex:1;"></select>
+          <select id="hereChance" style="flex:1;">
+            <option value="0">0 %</option>
+            <option value="50">50 %</option>
+            <option value="100">100 %</option>
+          </select>
+          <label class="row" style="font-size:0.82rem;"><input type="checkbox" id="hereElevator" /> Lift</label>
+        </div>
+        <button type="submit" class="primary" style="width:100%;">Neu speichern</button>
+      </form>
+    </div>
+
+    <div class="meta" style="margin-bottom:6px;">Oder vorhandener Adresse diese Koordinaten zuweisen:</div>
+    <div id="hereAssignList"></div>
+
+    <div class="actions" style="margin-top:10px;">
+      <button type="button" id="closeHereDialog" class="ghost">Abbrechen</button>
+    </div>
+  </dialog>
+
+  <dialog id="houseDialog">
+    <form method="dialog" id="houseForm">
+      <h3 id="houseDialogTitle">Hausnummer</h3>
+      <input type="hidden" id="houseStreetId" />
+      <input type="hidden" id="houseId" />
+      <div class="field">
+        <label>Hausnummer</label>
+        <input id="houseNumber" type="text" placeholder="z. B. 1b oder 27" required />
+      </div>
+      <div class="field">
+        <label>Zusatz-Hinweis (z. B. Anfahrt über Gärten)</label>
+        <textarea id="houseNote" rows="3" placeholder="Optionaler Zusatz für Akkordeon..."></textarea>
+      </div>
+      <div class="actions">
+        <button type="submit" class="primary">Speichern</button>
+        <button type="button" id="closeHouseDialog" class="ghost">Abbrechen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="personDialog">
+    <form method="dialog" id="personForm">
+      <h3 id="personDialogTitle">Eintrag</h3>
+      <input type="hidden" id="personStreetId" />
+      <input type="hidden" id="personHouseId" />
+      <input type="hidden" id="personId" />
+      <div class="field">
+        <label>Name / Kürzel</label>
+        <input id="personName" type="text" placeholder="z. B. Ricardo Wilke" required />
+      </div>
+      <div class="field">
+        <label>Stockwerk (1. OG bis 12. OG)</label>
+        <select id="personFloor"></select>
+      </div>
+      <div class="field">
+        <label class="row"><input type="checkbox" id="personElevator" /> Fahrstuhl (immer Grün)</label>
+      </div>
+      <div class="field">
+        <label>Datum der Lieferung / Änderung</label>
+        <input type="date" id="personDate" />
+      </div>
+      <details class="chance-acc" id="chanceAccordion">
+        <summary>
+          <span>Trinkgeldchance</span>
+          <span id="chanceSummaryBadge">0 %</span>
+        </summary>
+        <div class="chance-group">
+          <button type="button" class="chance-btn" data-chance="0">0 %</button>
+          <button type="button" class="chance-btn" data-chance="50">50 %</button>
+          <button type="button" class="chance-btn" data-chance="100">100 %</button>
+        </div>
+      </details>
+      <div class="actions">
+        <button type="submit" class="primary">Speichern</button>
+        <button type="button" id="closePersonDialog" class="ghost">Abbrechen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAeuZpV5-cBaczBSYs_sA-O2AJ2DBYGAog",
+      authDomain: "trinkgeld-tracker-schwedt.firebaseapp.com",
+      databaseURL: "https://trinkgeld-tracker-schwedt-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "trinkgeld-tracker-schwedt",
+      storageBucket: "trinkgeld-tracker-schwedt.firebasestorage.app",
+      messagingSenderId: "679568754494",
+      appId: "1:679568754494:web:3365f7e55701a3c2a84e6f"
+    };
+
+    const syncBadge = document.getElementById("syncBadge");
+    function setSyncStatus(text, tone = "warn") {
+      syncBadge.textContent = text;
+      syncBadge.className = `sync-badge ${tone}`;
+    }
+
+    let db = null;
+    let dbRef = null;
+    let ignoreNextRemote = false;
+
+    try {
+      const fbApp = initializeApp(firebaseConfig);
+      db = getDatabase(fbApp);
+      dbRef = ref(db, "schwedt_tip_log_v3");
+    } catch (e) {
+      setSyncStatus("Firebase: Fehler", "err");
+    }
+
+    window.pushStateToFirebase = async (dataObj) => {
+      if (!dbRef) return;
+      try {
+        ignoreNextRemote = true;
+        await set(dbRef, {
+          updatedAt: new Date().toISOString(),
+          ...dataObj
+        });
+        setSyncStatus("Firebase: Live synchronisiert", "ok");
+      } catch (e) {
+        ignoreNextRemote = false;
+        setSyncStatus("Firebase: Sync-Fehler", "err");
       }
     };
 
-    let state = loadState();
+    if (dbRef) {
+      onValue(dbRef, snapshot => {
+        if (ignoreNextRemote) {
+          ignoreNextRemote = false;
+          return;
+        }
+        const remote = snapshot.val();
+        if (!remote || !Array.isArray(remote.streets)) {
+          if (typeof window.getCurrentState === "function") {
+            const localNow = window.getCurrentState();
+            if (localNow && Array.isArray(localNow.streets) && localNow.streets.length > 0) {
+              window.pushStateToFirebase(localNow);
+              setSyncStatus("Firebase: Lokale Daten hochgeladen", "ok");
+              return;
+            }
+          }
+          setSyncStatus("Firebase: Bereit (leer)", "ok");
+          return;
+        }
+        if (typeof window.applyRemoteState === "function") {
+          window.applyRemoteState(remote);
+          setSyncStatus("Firebase: Live synchronisiert", "ok");
+        }
+      }, () => {
+        setSyncStatus("Firebase: Offline / Regel prüfen", "err");
+      });
+    }
+  </script>
 
-    function cloneDefaults() {
-      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  <script>
+    const errBox = document.getElementById("errBox");
+    function showErr(msg) { errBox.style.display = "block"; errBox.textContent = "Fehler: " + msg; }
+    window.addEventListener("error", e => showErr(e.message || "Unbekannter Skriptfehler"));
+
+    const STORAGE_KEY = "schwedt_tip_log_v3";
+    const PREV_KEYS = ["schwedt_tip_log_v2", "schwedt_tip_log_v1"];
+    const LAST_BACKUP_KEY = "schwedt_tip_log_last_backup_v1";
+    const FLOOR_SCHEMA_VERSION = 2;
+    const FLOORS = ["1. OG", "2. OG", "3. OG", "4. OG", "5. OG", "6. OG", "7. OG", "8. OG", "9. OG", "10. OG", "11. OG", "12. OG"];
+    const CHANCES = [0, 50, 100];
+    const NEAREST_RADIUS_M = 70;
+
+    function getTodayIso() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     }
 
-    function loadState() {
+    const activeDateInput = document.getElementById("activeDateInput");
+    activeDateInput.value = getTodayIso();
+    document.getElementById("todayBtn").addEventListener("click", () => {
+      activeDateInput.value = getTodayIso();
+    });
+
+    const floorSelect = document.getElementById("personFloor");
+    const hereFloorSelect = document.getElementById("hereFloor");
+    FLOORS.forEach((f, idx) => {
+      const opt = document.createElement("option");
+      opt.value = String(idx);
+      opt.textContent = f;
+      floorSelect.appendChild(opt);
+      hereFloorSelect.appendChild(opt.cloneNode(true));
+    });
+
+    let selectedChance = 0;
+    const chanceBadge = document.getElementById("chanceSummaryBadge");
+    const chanceButtons = [...document.querySelectorAll(".chance-btn")];
+    function setChance(val) {
+      selectedChance = CHANCES.includes(Number(val)) ? Number(val) : 0;
+      chanceBadge.textContent = selectedChance + " %";
+      chanceButtons.forEach(btn => {
+        const v = Number(btn.dataset.chance);
+        btn.classList.toggle("active-0", v === 0 && selectedChance === 0);
+        btn.classList.toggle("active-50", v === 50 && selectedChance === 50);
+        btn.classList.toggle("active-100", v === 100 && selectedChance === 100);
+      });
+    }
+    chanceButtons.forEach(btn => btn.addEventListener("click", () => setChance(Number(btn.dataset.chance))));
+
+    function uid() { return Math.random().toString(36).slice(2, 10); }
+
+    function formatTimestampParts(date = new Date()) {
+      const pad = n => String(n).padStart(2, "0");
+      return {
+        fileStamp: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}_${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`,
+        displayText: `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+      };
+    }
+
+    function updateBackupMetaDisplay() {
+      const el = document.getElementById("backupMeta");
+      if (!el) return;
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return cloneDefaults();
-        const parsed = JSON.parse(raw);
-        return {
-          ...cloneDefaults(),
-          ...parsed,
-          dec2026: { ...(parsed.dec2026 || {}) }
-        };
-      } catch {
-        return cloneDefaults();
+        const raw = localStorage.getItem(LAST_BACKUP_KEY);
+        if (!raw) { el.textContent = "Letzte Sicherung: noch keine"; return; }
+        const info = JSON.parse(raw);
+        const mode = info.mode === "import" ? "geladen" : "gesichert";
+        el.textContent = `Letzte Sicherung: ${info.displayText || "–"} (${mode})`;
+      } catch (_) { el.textContent = "Letzte Sicherung: –"; }
+    }
+
+    function toChance(val) {
+      if (typeof val === "number") return val >= 75 ? 100 : (val >= 25 ? 50 : 0);
+      if (typeof val === "boolean") return val ? 100 : 0;
+      if (val && typeof val.chance === "number") return toChance(val.chance);
+      if (val && typeof val.gotTip === "boolean") return val.gotTip ? 100 : 0;
+      if (val && typeof val.amount === "number") return val.amount >= 3 ? 100 : (val.amount > 0 ? 50 : 0);
+      return 0;
+    }
+
+    function migrateFloorIndex(rawFloorIndex, version) {
+      const n = Number(rawFloorIndex ?? 0);
+      if (Number.isNaN(n)) return 0;
+      if (version >= FLOOR_SCHEMA_VERSION) return Math.min(Math.max(Math.round(n), 0), FLOORS.length - 1);
+      if (n <= 0) return 0;
+      return Math.min(Math.max(Math.round(n - 1), 0), FLOORS.length - 1);
+    }
+
+    function normalizeState(rawObj) {
+      const version = Number(rawObj && rawObj.floorSchemaVersion) || 1;
+      const streets = Array.isArray(rawObj && rawObj.streets) ? rawObj.streets : [];
+      return {
+        floorSchemaVersion: FLOOR_SCHEMA_VERSION,
+        streets: streets.map(s => ({
+          id: s.id || uid(),
+          name: String(s.name || ""),
+          houses: (Array.isArray(s.houses) ? s.houses : []).map(h => ({
+            id: h.id || uid(),
+            number: String(h.number || ""),
+            note: String(h.note || ""),
+            lat: typeof h.lat === "number" ? h.lat : null,
+            lng: typeof h.lng === "number" ? h.lng : null,
+            approx: Boolean(h.approx),
+            people: (Array.isArray(h.people) ? h.people : []).map(p => {
+              const rawTrend = Array.isArray(p.trend) ? p.trend : (Array.isArray(p.history) ? p.history : []);
+              const trend = rawTrend.map(toChance).slice(-5);
+              const lastTrend = trend.length ? trend[trend.length - 1] : 0;
+              const chance = typeof p.chance === "number" ? toChance(p.chance) : lastTrend;
+              return {
+                id: p.id || uid(),
+                name: String(p.name || ""),
+                floorIndex: migrateFloorIndex(p.floorIndex, version),
+                elevator: Boolean(p.elevator),
+                chance,
+                lastDate: p.lastDate || "",
+                trend
+              };
+            })
+          }))
+        }))
+      };
+    }
+
+    function sortStateAlphabetically(obj) {
+      obj.streets.sort((a, b) => a.name.localeCompare(b.name, "de", { sensitivity: "base" }));
+      for (const s of obj.streets) {
+        s.houses.sort((a, b) => a.number.localeCompare(b.number, "de", { numeric: true, sensitivity: "base" }));
       }
     }
 
-    function saveState() {
+    function loadData() {
+      try {
+        for (const k of [STORAGE_KEY, ...PREV_KEYS]) {
+          const raw = localStorage.getItem(k);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            const normalized = normalizeState(parsed);
+            sortStateAlphabetically(normalized);
+            if ((parsed.floorSchemaVersion || 1) < FLOOR_SCHEMA_VERSION) {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+            }
+            return normalized;
+          }
+        }
+      } catch (_) {}
+      return { floorSchemaVersion: FLOOR_SCHEMA_VERSION, streets: [] };
+    }
+
+    let state = loadData();
+    let lastPos = null;
+    let smoothSpeed = 0;
+
+    window.getCurrentState = () => state;
+    window.applyRemoteState = (remoteObj) => {
+      state = normalizeState(remoteObj);
+      sortStateAlphabetically(state);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-
-    function resetToCleanDefaults() {
-      state = cloneDefaults();
-      saveState();
       render();
+      updateNearestDisplay();
+    };
+
+    function saveData() {
+      state.floorSchemaVersion = FLOOR_SCHEMA_VERSION;
+      sortStateAlphabetically(state);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (typeof window.pushStateToFirebase === "function") {
+        window.pushStateToFirebase(state);
+      }
+      render();
+      updateNearestDisplay();
     }
 
-    function getBerlinToday() {
-      const parts = new Intl.DateTimeFormat("de-DE", {
-        timeZone: "Europe/Berlin",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-      }).formatToParts(new Date());
-      const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
-      return { year: map.year, month: map.month, day: map.day };
+    function floorTone(floorIndex, hasElevator) {
+      if (hasElevator || floorIndex === 0) return "green";
+      if (floorIndex <= 2) return "yellow";
+      return "red";
     }
 
-    function getProgressGradient(pct) {
-      const p = Math.max(0, Math.min(100, pct));
-      const hue = Math.round((p / 100) * 120);
-      const startColor = "hsl(0, 82%, 34%)";
-      const endColor = `hsl(${hue}, 88%, ${p >= 100 ? 52 : 46}%)`;
-      return `linear-gradient(90deg, ${startColor}, ${endColor})`;
+    function houseTipLevel(house) {
+      const people = house.people || [];
+      if (!people.length) return 0;
+      const vals = people.map(p => toChance(p.chance ?? (p.trend && p.trend.length ? p.trend[p.trend.length - 1] : 0)));
+      return toChance(Math.max.apply(null, vals));
     }
 
-    function initControls() {
-      const daySelect = document.getElementById("daySelect");
-      const amountSelect = document.getElementById("amountSelect");
-      daySelect.innerHTML = "";
-      amountSelect.innerHTML = "";
+    function personFloorText(p) {
+      return `${FLOORS[p.floorIndex ?? 0] || "1. OG"}${p.elevator ? " · Lift" : ""}`;
+    }
 
-      const today = getBerlinToday();
-      const defaultDay = (today.year === "2026" && today.month === "12") ? today.day : "24";
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
 
-      for (let d = 1; d <= 31; d++) {
-        const key = String(d).padStart(2, "0");
-        const opt = document.createElement("option");
-        opt.value = key;
-        opt.textContent = `${key}.12.2026`;
-        if (key === defaultDay) opt.selected = true;
-        daySelect.appendChild(opt);
+    function distanceMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000, toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function getHouseDistance(house) {
+      if (!lastPos || typeof house.lat !== "number" || typeof house.lng !== "number") return null;
+      return Math.round(distanceMeters(lastPos.lat, lastPos.lng, house.lat, house.lng));
+    }
+
+    function updateNearestDisplay() {
+      const box = document.getElementById("nearestBox");
+      const textEl = document.getElementById("nearestText");
+      const subEl = document.getElementById("nearestSub");
+      const distEl = document.getElementById("nearestDist");
+      const actionsEl = document.getElementById("nearestActions");
+
+      if (!lastPos) {
+        box.classList.remove("gold");
+        textEl.textContent = "Noch kein GPS-Signal";
+        subEl.textContent = "";
+        distEl.textContent = "–";
+        actionsEl.style.display = "none";
+        actionsEl.innerHTML = "";
+        return;
       }
 
-      for (let eur = 0; eur <= 20; eur++) {
-        const opt = document.createElement("option");
-        opt.value = String(eur);
-        opt.textContent = `${eur} €`;
-        if (eur === 0) opt.selected = true;
-        amountSelect.appendChild(opt);
+      let best = null;
+      for (const street of state.streets || []) {
+        for (const house of street.houses || []) {
+          const dist = getHouseDistance(house);
+          if (dist === null || dist > NEAREST_RADIUS_M) continue;
+          if (!best || dist < best.dist) {
+            best = { street, house, dist };
+          }
+        }
       }
 
-      const existing = state.dec2026[daySelect.value];
-      if (typeof existing === "number") amountSelect.value = String(existing);
+      if (!best) {
+        box.classList.remove("gold");
+        textEl.textContent = `Keine Adresse innerhalb ${NEAREST_RADIUS_M} m`;
+        subEl.textContent = "";
+        distEl.textContent = "–";
+        actionsEl.style.display = "none";
+        actionsEl.innerHTML = "";
+        return;
+      }
 
-      daySelect.addEventListener("change", () => {
-        const val = state.dec2026[daySelect.value];
-        amountSelect.value = typeof val === "number" ? String(val) : "0";
+      const people = best.house.people || [];
+      const first = people[0] || null;
+      const isGold = houseTipLevel(best.house) === 100;
+      box.classList.toggle("gold", isGold);
+      textEl.textContent = `${isGold ? "★ " : ""}${best.street.name} ${best.house.number}`;
+      subEl.textContent = people.length
+        ? people.map(p => `${p.name} (${personFloorText(p)}, ${toChance(p.chance ?? 0)} %)`).join(" · ")
+        : "Noch kein Name hinterlegt";
+      distEl.textContent = `${best.dist} m`;
+
+      actionsEl.style.display = "flex";
+      if (first) {
+        actionsEl.innerHTML = people.map(p =>
+          `<button type="button" class="primary mini" onclick="openPersonModal('${best.street.id}','${best.house.id}','${p.id}')">Ändern: ${escapeHtml(p.name)}</button>`
+        ).join("") + `<button type="button" class="ghost mini" onclick="openPersonModal('${best.street.id}','${best.house.id}')">+ Person</button>`;
+      } else {
+        actionsEl.innerHTML = `<button type="button" class="primary mini" onclick="openPersonModal('${best.street.id}','${best.house.id}')">+ Name eintragen</button>`
+          + `<button type="button" class="ghost mini" onclick="openHouseModal('${best.street.id}','${best.house.id}')">Hinweis ändern</button>`;
+      }
+    }
+
+    function updateDistancesInDom() {
+      const app = document.getElementById("app");
+      if (!app) return;
+      app.querySelectorAll(".dist-badge[data-house-id]").forEach(badge => {
+        const houseId = badge.getAttribute("data-house-id");
+        let targetHouse = null;
+        for (const s of state.streets || []) {
+          const found = (s.houses || []).find(h => h.id === houseId);
+          if (found) { targetHouse = found; break; }
+        }
+        if (!targetHouse) return;
+        const dist = getHouseDistance(targetHouse);
+        const isNear = dist !== null && dist <= NEAREST_RADIUS_M;
+        badge.textContent = dist !== null ? `${dist} m` : "–";
+        badge.classList.toggle("near", isNear);
       });
-    }
-
-    function saveCurrentDay() {
-      const day = document.getElementById("daySelect").value;
-      const amount = parseInt(document.getElementById("amountSelect").value, 10) || 0;
-      state.dec2026[day] = amount;
-      saveState();
-      render();
-    }
-
-    function removeCurrentDay() {
-      const day = document.getElementById("daySelect").value;
-      delete state.dec2026[day];
-      saveState();
-      render();
-    }
-
-    function addTransfer(amount) {
-      state.transferredFrom2026 += Math.max(0, Math.round(amount));
-      saveState();
-      render();
-    }
-
-    function addCustomTransfer() {
-      const input = document.getElementById("customTransfer");
-      const val = parseInt(input.value, 10);
-      if (!val || val <= 0) return;
-      addTransfer(val);
-      input.value = "";
-    }
-
-    function getMonthLabelsFrom2026(count) {
-      const names = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-      const shortNames = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
-      const out = [];
-      for (let i = 0; i < count; i++) {
-        const year = 2026 + Math.floor(i / 12);
-        const m = i % 12;
-        out.push({
-          full: `${names[m]} ${year}`,
-          short: `${shortNames[m]} ${String(year).slice(-2)}`
-        });
-      }
-      return out;
-    }
-
-    function buildDayRow(item) {
-      const row = document.createElement("div");
-      row.className = "day-row";
-      const colorClass = item.eur >= 5 ? "ok" : "low";
-      row.innerHTML = `
-        <div class="day-top">
-          <strong>${item.day}.12.2026</strong>
-          <span class="amount-pill ${colorClass}">${item.eur} €</span>
-        </div>
-        <div class="bar-wrap">
-          <div class="bar-fill" style="width:${item.inBlock}%;background:${getProgressGradient(item.inBlock)};"></div>
-        </div>
-        <div class="bar-meta">
-          <span>${item.inBlock} / 100 €</span>
-          <span>${item.remaining} €</span>
-        </div>
-      `;
-      row.addEventListener("click", () => {
-        document.getElementById("daySelect").value = item.day;
-        document.getElementById("amountSelect").value = String(item.eur);
-      });
-      return row;
     }
 
     function render() {
-      const ascEntries = Object.entries(state.dec2026).sort((a, b) => a[0].localeCompare(b[0]));
-      const blockOffset = Number(state.blockDisplayOffset) || 0;
+      const app = document.getElementById("app");
+      const openStreetIds = new Set(
+        [...app.querySelectorAll("details.street[open]")].map(el => el.dataset.streetId)
+      );
+      const openNoteIds = new Set(
+        [...app.querySelectorAll("details.note-acc[open]")].map(el => el.dataset.houseId)
+      );
 
-      let runningTotal = Number(state.preDec2026BlocksTotal) || 0;
-      let blockRunningTotal = runningTotal + blockOffset;
-      const computedRows = [];
+      const streets = state.streets || [];
+      let mappedCount = 0, totalHouses = 0;
+      streets.forEach(s => (s.houses || []).forEach(h => { totalHouses++; if (typeof h.lat === "number" && typeof h.lng === "number") mappedCount++; }));
+      document.getElementById("summaryMeta").textContent = `${streets.length} Straßen · ${mappedCount}/${totalHouses} mit GPS · Alphabetisch`;
+      updateBackupMetaDisplay();
+      if (!streets.length) { app.innerHTML = `<div class="empty">Noch keine Straßen eingetragen.</div>`; return; }
 
-      for (const [day, rawEur] of ascEntries) {
-        const eur = Math.max(0, Math.round(Number(rawEur) || 0));
-        runningTotal += eur;
-        blockRunningTotal += eur;
+      app.innerHTML = streets.map(street => {
+        const housesHtml = (street.houses || []).map(house => {
+          const hasGeo = typeof house.lat === "number" && typeof house.lng === "number";
+          const dist = getHouseDistance(house);
+          const isNear = dist !== null && dist <= NEAREST_RADIUS_M;
+          const distBadge = `<span class="dist-badge${isNear ? " near" : ""}" data-house-id="${house.id}">${dist !== null ? dist + " m" : "–"}</span>`;
+          const geoBadge = !hasGeo
+            ? `<span class="geo-badge warn">ohne GPS</span>`
+            : (house.approx ? `<span class="geo-badge approx">Straße ca.</span>` : `<span class="geo-badge ok">GPS OK</span>`);
+          const peopleHtml = (house.people || []).map(person => {
+            const trend = (person.trend || []).slice(-5);
+            const chance = toChance(person.chance ?? (trend.length ? trend[trend.length - 1] : 0));
+            const fTone = floorTone(person.floorIndex ?? 0, Boolean(person.elevator));
+            const floorText = personFloorText(person);
+            const dotsHtml = trend.length ? trend.map(c => `<span class="dot p${toChance(c)}" title="${toChance(c)} %"></span>`).join("") : `<span class="meta">–</span>`;
+            return `<div class="person-row"><div class="person-floor-bar floor-bg-${fTone}"><span class="floor-tag">${floorText}</span><span class="person-name name-${chance}">${chance === 100 ? "★ " : ""}${escapeHtml(person.name)}</span><span class="trend" aria-label="Tendenz">${dotsHtml}</span></div><div class="person-btns"><button type="button" class="mini" onclick="openPersonModal('${street.id}','${house.id}','${person.id}')">+ / Ändern</button><button type="button" class="danger mini" onclick="deletePerson('${street.id}','${house.id}','${person.id}')">✕</button></div></div>`;
+          }).join("");
+          const noteOpenAttr = openNoteIds.has(house.id) ? " open" : "";
+          const noteHtml = house.note ? `<details class="note-acc" data-house-id="${house.id}"${noteOpenAttr}><summary>Zusatz-Hinweis</summary><div style="margin-top:4px;white-space:pre-wrap;">${escapeHtml(house.note)}</div></details>` : "";
+          return `<div class="house-card"><div class="house-head"><div class="row"><strong>Nr. ${escapeHtml(house.number)}</strong>${distBadge}${geoBadge}</div><div class="actions" style="margin:0;"><button type="button" class="mini" onclick="geocodeHouseById('${street.id}','${house.id}')">Suchen</button><button type="button" class="mini" onclick="openPersonModal('${street.id}','${house.id}')">+ Person</button><button type="button" class="ghost mini" onclick="openHouseModal('${street.id}','${house.id}')">Hinweis</button><button type="button" class="danger mini" onclick="deleteHouse('${street.id}','${house.id}')">Nr. weg</button></div></div>${noteHtml}${peopleHtml || `<div class="meta" style="margin-top:4px;">Keine Personen.</div>`}</div>`;
+        }).join("");
+        const streetOpenAttr = openStreetIds.has(street.id) ? " open" : "";
+        return `<details class="street" data-street-id="${street.id}"${streetOpenAttr}><summary><span>${escapeHtml(street.name)}</span><span class="meta">${(street.houses || []).length} Nr.</span></summary><div class="street-body"><div class="actions"><button type="button" class="primary mini" onclick="openHouseModal('${street.id}')">+ Hausnummer</button><button type="button" class="danger mini" onclick="deleteStreet('${street.id}')">Straße löschen</button></div>${housesHtml || `<div class="meta" style="margin-top:6px;">Keine Hausnummern.</div>`}</div></details>`;
+      }).join("");
+    }
 
-        const mod = blockRunningTotal % 100;
-        const inBlock = mod === 0 && blockRunningTotal > 0 ? 100 : mod;
-        const remaining = 100 - inBlock;
+    async function queryNominatim(queryText) {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(queryText)}`;
+      const res = await fetch(url, { headers: { Accept: "application/json" } });
+      if (!res.ok) throw new Error("Netzwerkfehler");
+      const data = await res.json();
+      if (!Array.isArray(data) || !data.length) return null;
+      return { lat: Number(data[0].lat), lng: Number(data[0].lon) };
+    }
 
-        computedRows.push({ day, eur, inBlock, remaining });
+    async function fetchSchwedtCoords(streetName, houseNumber) {
+      const exact = await queryNominatim(`${streetName} ${houseNumber}, 16303 Schwedt/Oder, Deutschland`);
+      if (exact) return { ...exact, approx: false };
+      const streetOnly = await queryNominatim(`${streetName}, 16303 Schwedt/Oder, Deutschland`);
+      if (streetOnly) return { ...streetOnly, approx: true };
+      return null;
+    }
+
+    window.geocodeHouseById = async (streetId, houseId) => {
+      const street = state.streets.find(s => s.id === streetId);
+      const house = street && street.houses.find(h => h.id === houseId);
+      if (!street || !house) return;
+      try {
+        const coords = await fetchSchwedtCoords(street.name, house.number);
+        if (!coords) return alert(`Für ${street.name} nichts gefunden.`);
+        house.lat = coords.lat; house.lng = coords.lng; house.approx = coords.approx; saveData();
+      } catch (_) { alert("Suche fehlgeschlagen."); }
+    };
+
+    document.getElementById("geocodeAllBtn").addEventListener("click", async () => {
+      const pending = [];
+      for (const s of state.streets) for (const h of s.houses || []) if (typeof h.lat !== "number" || typeof h.lng !== "number") pending.push({ s, h });
+      if (!pending.length) return alert("Alle Einträge haben bereits Koordinaten.");
+      let ok = 0;
+      for (const item of pending) {
+        try {
+          const coords = await fetchSchwedtCoords(item.s.name, item.h.number);
+          if (coords) { item.h.lat = coords.lat; item.h.lng = coords.lng; item.h.approx = coords.approx; ok++; }
+          await new Promise(r => setTimeout(r, 1100));
+        } catch (_) {}
       }
+      saveData();
+      alert(`${ok} von ${pending.length} Ergebnissen gefunden.`);
+    });
 
-      const newestFirst = computedRows.reverse();
-      const recentContainer = document.getElementById("recentDays");
-      const olderContainer = document.getElementById("olderDays");
-      const olderDetails = document.getElementById("olderDaysDetails");
-      const olderSummary = document.getElementById("olderDaysSummary");
+    document.getElementById("addStreetForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const input = document.getElementById("streetInput");
+      const name = input.value.trim();
+      if (!name) return;
+      state.streets.push({ id: uid(), name, houses: [] });
+      input.value = ""; saveData();
+    });
 
-      recentContainer.innerHTML = "";
-      olderContainer.innerHTML = "";
+    const hereDialog = document.getElementById("hereDialog");
+    document.getElementById("saveHereBtn").addEventListener("click", () => {
+      if (!lastPos) return alert("Noch kein GPS-Signal vorhanden.");
+      document.getElementById("hereCoordsText").textContent = `Koordinaten: ${lastPos.lat.toFixed(6)}, ${lastPos.lng.toFixed(6)}`;
+      document.getElementById("hereStreet").value = "";
+      document.getElementById("hereHouse").value = "";
+      document.getElementById("herePerson").value = "";
+      document.getElementById("hereFloor").value = "0";
+      document.getElementById("hereChance").value = "0";
+      document.getElementById("hereElevator").checked = false;
+      document.getElementById("hereStreetSuggestions").innerHTML =
+        (state.streets || []).map(s => `<option value="${escapeHtml(s.name)}"></option>`).join("");
 
-      if (newestFirst.length === 0) {
-        recentContainer.innerHTML = `<div class="sub">0 €</div>`;
-        olderDetails.style.display = "none";
+      const listEl = document.getElementById("hereAssignList");
+      const streets = state.streets || [];
+      if (!streets.length) {
+        listEl.innerHTML = `<div class="meta">Noch keine vorhandenen Straßen.</div>`;
       } else {
-        const recent = newestFirst.slice(0, 2);
-        const older = newestFirst.slice(2);
-        recent.forEach((item) => recentContainer.appendChild(buildDayRow(item)));
-
-        if (older.length === 0) {
-          olderDetails.style.display = "none";
-        } else {
-          olderDetails.style.display = "block";
-          olderSummary.textContent = `Ältere Tage (${older.length})`;
-          older.forEach((item) => olderContainer.appendChild(buildDayRow(item)));
-        }
+        listEl.innerHTML = streets.map(s => {
+          const houses = s.houses || [];
+          const missing = houses.filter(h => typeof h.lat !== "number" || typeof h.lng !== "number" || h.approx).length;
+          const badge = missing ? `<span class="geo-badge warn">${missing} offen</span>` : `<span class="geo-badge ok">alle OK</span>`;
+          const btns = houses.map(h => {
+            const pNames = (h.people || []).map(p => p.name).join(", ");
+            const hasExact = typeof h.lat === "number" && typeof h.lng === "number" && !h.approx;
+            const st = hasExact ? `<span class="geo-badge ok">OK</span>` : `<span class="geo-badge warn">ca./fehlt</span>`;
+            return `<button type="button" class="assign-house-btn" onclick="assignCurrentGpsToHouse('${s.id}','${h.id}')">
+              <span><strong>Nr. ${escapeHtml(h.number)}</strong>${pNames ? ` · <span class="meta">${escapeHtml(pNames)}</span>` : ""}</span>
+              ${st}
+            </button>`;
+          }).join("");
+          return `<details class="assign-street-acc">
+            <summary><span>${escapeHtml(s.name)}</span>${badge}</summary>
+            <div class="assign-house-list">${btns || `<div class="meta">Keine Hausnummern.</div>`}</div>
+          </details>`;
+        }).join("");
       }
+      hereDialog.showModal();
+    });
 
-      const fullBlocks = Math.floor(blockRunningTotal / 100);
-      const remainder = blockRunningTotal % 100;
-      const labels = getMonthLabelsFrom2026(fullBlocks + 1);
+    window.assignCurrentGpsToHouse = (streetId, houseId) => {
+      if (!lastPos) return;
+      const street = state.streets.find(s => s.id === streetId);
+      const house = street && street.houses.find(h => h.id === houseId);
+      if (!house) return;
+      house.lat = lastPos.lat;
+      house.lng = lastPos.lng;
+      house.approx = false;
+      hereDialog.close();
+      saveData();
+    };
 
-      const activeBlock = labels[labels.length - 1];
-      document.getElementById("activeBlockBox").innerHTML = `
-        <div class="block active-block">
-          <div style="display:flex;justify-content:space-between;font-size:0.95rem;">
-            <strong>${activeBlock.full}</strong>
-            <span>${remainder} / 100 €</span>
-          </div>
-          <div class="bar-wrap" style="margin-top:6px;">
-            <div class="bar-fill" style="width:${remainder}%;background:${getProgressGradient(remainder)};"></div>
-          </div>
-          <div class="bar-meta">
-            <span>${remainder} €</span>
-            <span>${100 - remainder} €</span>
-          </div>
-        </div>
-      `;
+    document.getElementById("closeHereDialog").onclick = () => hereDialog.close();
+    document.getElementById("hereForm").addEventListener("submit", e => {
+      e.preventDefault();
+      if (!lastPos) return;
+      const streetName = document.getElementById("hereStreet").value.trim();
+      const houseNum = document.getElementById("hereHouse").value.trim();
+      const personName = document.getElementById("herePerson").value.trim();
+      const floorIndex = Math.min(Math.max(Number(document.getElementById("hereFloor").value || 0), 0), FLOORS.length - 1);
+      const chance = toChance(Number(document.getElementById("hereChance").value || 0));
+      const elevator = document.getElementById("hereElevator").checked;
+      if (!streetName || !houseNum || !personName) return;
 
-      const pastLabels = labels.slice(0, -1).reverse();
-      const pastBlocksGrid = document.getElementById("pastBlocksGrid");
-      const pastBlocksSummary = document.getElementById("pastBlocksSummary");
-      pastBlocksGrid.innerHTML = "";
-      pastBlocksSummary.textContent = `Bisherige Blöcke (${pastLabels.length})`;
-
-      pastLabels.forEach((item) => {
-        const card = document.createElement("div");
-        card.className = "block full";
-        card.innerHTML = `
-          <div style="display:flex;justify-content:space-between;font-size:0.9rem;">
-            <strong>${item.full}</strong>
-            <span>100 / 100 €</span>
-          </div>
-          <div class="bar-wrap" style="margin-top:6px;">
-            <div class="bar-fill" style="width:100%;background:${getProgressGradient(100)};"></div>
-          </div>
-        `;
-        pastBlocksGrid.appendChild(card);
-      });
-
-      const transferred = Number(state.transferredFrom2026) || 0;
-      const paidBlocks = Math.floor(transferred / 100);
-      const completedMonths = labels.slice(0, -1);
-      const openMonthsCount = Math.max(0, completedMonths.length - paidBlocks);
-
-      const ampel = document.getElementById("ampelBox");
-      const summaryEl = document.getElementById("openMonthsSummary");
-
-      ampel.classList.remove("red", "yellow", "green");
-      if (openMonthsCount === 0) {
-        ampel.classList.add("green");
-        summaryEl.textContent = "0 offen";
-      } else if (openMonthsCount <= 2) {
-        ampel.classList.add("yellow");
-        summaryEl.textContent = `${openMonthsCount} offen`;
+      let street = state.streets.find(s => s.name.toLowerCase() === streetName.toLowerCase());
+      if (!street) {
+        street = { id: uid(), name: streetName, houses: [] };
+        state.streets.push(street);
+      }
+      let house = street.houses.find(h => h.number.toLowerCase() === houseNum.toLowerCase());
+      if (!house) {
+        house = { id: uid(), number: houseNum, note: "", lat: lastPos.lat, lng: lastPos.lng, approx: false, people: [] };
+        street.houses.push(house);
       } else {
-        ampel.classList.add("red");
-        summaryEl.textContent = `${openMonthsCount} offen`;
+        house.lat = lastPos.lat;
+        house.lng = lastPos.lng;
+        house.approx = false;
       }
+      house.people.push({ id: uid(), name: personName, floorIndex, elevator, chance, lastDate: activeDateInput.value || getTodayIso(), trend: [chance] });
+      hereDialog.close();
+      saveData();
+    });
 
-      const chipsEl = document.getElementById("monthChips");
-      chipsEl.innerHTML = "";
-      completedMonths.forEach((item, idx) => {
-        const isPaid = idx < paidBlocks;
-        const tile = document.createElement("div");
-        tile.className = "month-tile";
-        tile.innerHTML = `
-          <span class="month-rate">100 €</span>
-          <span class="month-chip ${isPaid ? "paid" : "open"}">${item.short}</span>
-        `;
-        chipsEl.appendChild(tile);
-      });
-
-      document.getElementById("statsBox").innerHTML = `
-        <strong>${runningTotal} €</strong> / <strong>${transferred} €</strong>
-      `;
-
-      renderArchive();
-    }
-
-    function renderArchive() {
-      const container = document.getElementById("archiveContainer");
-      container.innerHTML = "";
-      for (const [year, months] of Object.entries(state.archive)) {
-        const yearDet = document.createElement("details");
-        yearDet.innerHTML = `<summary>${year}</summary>`;
-        for (const [month, items] of Object.entries(months)) {
-          const monthDet = document.createElement("details");
-          monthDet.style.marginTop = "8px";
-          const rows = items.map(([d, v]) => `<div class="archive-item"><span>${d}</span><strong>${typeof v === "number" ? `${v} €` : v}</strong></div>`).join("");
-          monthDet.innerHTML = `<summary>${month}</summary><div style="margin-top:6px;">${rows}</div>`;
-          yearDet.appendChild(monthDet);
+    const houseDialog = document.getElementById("houseDialog");
+    window.openHouseModal = (streetId, houseId = null) => {
+      const street = state.streets.find(s => s.id === streetId);
+      const house = houseId ? street.houses.find(h => h.id === houseId) : null;
+      document.getElementById("houseDialogTitle").textContent = house ? "Hausnummer / Hinweis" : "Neue Hausnummer";
+      document.getElementById("houseStreetId").value = streetId;
+      document.getElementById("houseId").value = houseId || "";
+      document.getElementById("houseNumber").value = house ? house.number : "";
+      document.getElementById("houseNote").value = house ? house.note : "";
+      houseDialog.showModal();
+    };
+    document.getElementById("closeHouseDialog").onclick = () => houseDialog.close();
+    document.getElementById("houseForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const street = state.streets.find(s => s.id === document.getElementById("houseStreetId").value);
+      const houseId = document.getElementById("houseId").value;
+      const number = document.getElementById("houseNumber").value.trim();
+      const note = document.getElementById("houseNote").value.trim();
+      if (!street || !number) return;
+      let targetHouse;
+      if (houseId) {
+        targetHouse = street.houses.find(x => x.id === houseId);
+        const changed = targetHouse.number !== number;
+        targetHouse.number = number; targetHouse.note = note;
+        if (changed || typeof targetHouse.lat !== "number") {
+          try { const c = await fetchSchwedtCoords(street.name, number); if (c) { targetHouse.lat = c.lat; targetHouse.lng = c.lng; targetHouse.approx = c.approx; } } catch (_) {}
         }
-        container.appendChild(yearDet);
+      } else {
+        targetHouse = { id: uid(), number, note, lat: null, lng: null, approx: false, people: [] };
+        street.houses.push(targetHouse);
+        try { const c = await fetchSchwedtCoords(street.name, number); if (c) { targetHouse.lat = c.lat; targetHouse.lng = c.lng; targetHouse.approx = c.approx; } } catch (_) {}
       }
-    }
+      houseDialog.close(); saveData();
+    });
 
-    function switchTab(tab) {
-      const isCurrent = tab === "current";
-      document.getElementById("viewCurrent").style.display = isCurrent ? "block" : "none";
-      document.getElementById("viewArchive").style.display = isCurrent ? "none" : "block";
-      document.getElementById("tabCurrent").classList.toggle("active", isCurrent);
-      document.getElementById("tabArchive").classList.toggle("active", !isCurrent);
-    }
-
-    function exportAllAsPDF() {
-      const nowStamp = new Intl.DateTimeFormat("de-DE", {
-        timeZone: "Europe/Berlin",
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit"
-      }).format(new Date()) + " Uhr";
-
-      document.getElementById("printTimestamp").textContent = `Exportiert am: ${nowStamp}`;
-
-      const decRows = Object.entries(state.dec2026)
-        .sort((a, b) => a[0].localeCompare(b[0]))
-        .map(([d, v]) => `<tr><td>${d}.12.2026</td><td>${v} €</td></tr>`)
-        .join("");
-
-      const decSum = Object.values(state.dec2026).reduce((acc, v) => acc + (Number(v) || 0), 0);
-      const preDec = Number(state.preDec2026BlocksTotal) || 0;
-      const totalAll = preDec + decSum;
-
-      let archiveHtml = "";
-      for (const [year, months] of Object.entries(state.archive)) {
-        for (const [month, items] of Object.entries(months)) {
-          const itemStr = items.map(([d, v]) => `${d}: ${typeof v === "number" ? `${v} €` : v}`).join(" | ");
-          archiveHtml += `<tr><td>${year} – ${month}</td><td>${itemStr}</td></tr>`;
-        }
+    const personDialog = document.getElementById("personDialog");
+    const chanceAccordion = document.getElementById("chanceAccordion");
+    window.openPersonModal = (streetId, houseId, personId = null) => {
+      const street = state.streets.find(s => s.id === streetId);
+      const house = street.houses.find(h => h.id === houseId);
+      const person = personId ? house.people.find(p => p.id === personId) : null;
+      document.getElementById("personDialogTitle").textContent = person ? "Lieferung / Ändern" : "Neue Person";
+      document.getElementById("personStreetId").value = streetId;
+      document.getElementById("personHouseId").value = houseId;
+      document.getElementById("personId").value = personId || "";
+      document.getElementById("personName").value = person ? person.name : "";
+      document.getElementById("personFloor").value = String(person ? person.floorIndex : 0);
+      document.getElementById("personElevator").checked = Boolean(person && person.elevator);
+      document.getElementById("personDate").value = (person && person.lastDate) ? person.lastDate : (activeDateInput.value || getTodayIso());
+      const initialChance = person ? toChance(person.chance ?? (person.trend && person.trend.length ? person.trend[person.trend.length - 1] : 0)) : 0;
+      setChance(initialChance); chanceAccordion.open = false; personDialog.showModal();
+    };
+    document.getElementById("closePersonDialog").onclick = () => personDialog.close();
+    document.getElementById("personForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const street = state.streets.find(s => s.id === document.getElementById("personStreetId").value);
+      const house = street.houses.find(h => h.id === document.getElementById("personHouseId").value);
+      const personId = document.getElementById("personId").value;
+      const name = document.getElementById("personName").value.trim();
+      const floorIndex = Math.min(Math.max(Number(document.getElementById("personFloor").value), 0), FLOORS.length - 1);
+      const elevator = document.getElementById("personElevator").checked;
+      const entryDate = document.getElementById("personDate").value || getTodayIso();
+      if (!name) return;
+      if (personId) {
+        const p = house.people.find(x => x.id === personId);
+        p.name = name; p.floorIndex = floorIndex; p.elevator = elevator; p.chance = selectedChance; p.lastDate = entryDate;
+        p.trend = (p.trend || []).concat(selectedChance).slice(-5);
+      } else {
+        house.people.push({ id: uid(), name, floorIndex, elevator, chance: selectedChance, lastDate: entryDate, trend: [selectedChance] });
       }
+      personDialog.close(); saveData();
+    });
 
-      document.getElementById("printContent").innerHTML = `
-        <h3>Übersicht</h3>
-        <p>
-          Vorherige Blöcke (bis Nov 2026): <strong>${preDec} €</strong><br/>
-          Dezember 2026: <strong>${decSum} €</strong><br/>
-          Gesamt: <strong>${totalAll} €</strong> | Gebucht / Überwiesen: <strong>${Number(state.transferredFrom2026) || 0} €</strong>
-        </p>
-        <h3>Dezember 2026</h3>
-        <table>
-          <thead><tr><th>Tag</th><th>Trinkgeld</th></tr></thead>
-          <tbody>${decRows || "<tr><td colspan='2'>Keine Einträge</td></tr>"}</tbody>
-        </table>
-        <h3>Archiv (2023–2026)</h3>
-        <table>
-          <thead><tr><th>Bereich</th><th>Einträge</th></tr></thead>
-          <tbody>${archiveHtml || "<tr><td colspan='2'>Keine Einträge</td></tr>"}</tbody>
-        </table>
-      `;
+    window.deleteStreet = id => { if (confirm("Straße löschen?")) { state.streets = state.streets.filter(s => s.id !== id); saveData(); } };
+    window.deleteHouse = (sId, hId) => { if (confirm("Hausnummer löschen?")) { const s = state.streets.find(x => x.id === sId); s.houses = s.houses.filter(h => h.id !== hId); saveData(); } };
+    window.deletePerson = (sId, hId, pId) => { if (confirm("Person löschen?")) { const s = state.streets.find(x => x.id === sId); const h = s.houses.find(x => x.id === hId); h.people = h.people.filter(p => p.id !== pId); saveData(); } };
 
-      window.print();
-    }
-
-    function exportBackup() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const stamp = formatTimestampParts(new Date());
+      const payload = { savedAt: new Date().toISOString(), ...state };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "trinkgeld-backup-zerwas.json";
+      a.download = `schwedt-trinkgeld-sicherung-${stamp.fileStamp}.json`;
       a.click();
       URL.revokeObjectURL(url);
-    }
+      localStorage.setItem(LAST_BACKUP_KEY, JSON.stringify({ mode: "export", displayText: stamp.displayText }));
+      updateBackupMetaDisplay();
+    });
 
-    function importBackup(event) {
-      const file = event.target.files?.[0];
+    const importFile = document.getElementById("importFile");
+    document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+    importFile.addEventListener("change", async () => {
+      const file = importFile.files && importFile.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result));
-          state = {
-            ...cloneDefaults(),
-            ...parsed,
-            dec2026: { ...(parsed.dec2026 || {}) }
-          };
-          saveState();
-          render();
-        } catch {
-          alert("Backup-Datei konnte nicht gelesen werden.");
-        }
-      };
-      reader.readAsText(file);
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!Array.isArray(parsed.streets)) throw new Error("Ungültig");
+        state = normalizeState(parsed);
+        sortStateAlphabetically(state);
+        const stamp = formatTimestampParts(new Date());
+        localStorage.setItem(LAST_BACKUP_KEY, JSON.stringify({ mode: "import", displayText: stamp.displayText }));
+        saveData();
+        alert("Backup geladen und mit Firebase synchronisiert.");
+      } catch (_) { alert("Backup konnte nicht gelesen werden."); }
+      importFile.value = "";
+    });
+
+    function applySpeedVisuals(kmh) {
+      const hud = document.getElementById("speedHud");
+      hud.classList.remove("blink-slow", "blink-ultra");
+      let color = "#38bdf8";
+      let bg = "rgba(8, 25, 44, 0.96)";
+      let blinkClass = "";
+      if (kmh > 60) {
+        color = "#ff2a2a";
+        bg = "rgba(65, 6, 10, 0.97)";
+        blinkClass = "blink-ultra";
+      } else if (kmh > 50) {
+        color = "#facc15";
+        bg = "rgba(38, 29, 7, 0.96)";
+        blinkClass = "blink-slow";
+      } else if (kmh > 30) {
+        color = "#4ade80";
+        bg = "rgba(8, 34, 18, 0.96)";
+      }
+      hud.style.color = color;
+      hud.style.borderColor = color;
+      hud.style.backgroundColor = bg;
+      if (blinkClass) hud.classList.add(blinkClass);
     }
 
-    initControls();
+    function startGps() {
+      const statusEl = document.getElementById("gpsStatus");
+      applySpeedVisuals(0);
+      if (!("geolocation" in navigator)) {
+        statusEl.textContent = "Kein GPS verfügbar";
+        return;
+      }
+      navigator.geolocation.watchPosition(pos => {
+        const { latitude: lat, longitude: lng, speed } = pos.coords;
+        const mps = typeof speed === "number" && !Number.isNaN(speed) ? Math.max(0, speed) : 0;
+        lastPos = { lat, lng };
+        smoothSpeed = smoothSpeed * 0.55 + (mps * 3.6) * 0.45;
+        const kmh = Math.max(0, Math.round(smoothSpeed));
+        document.getElementById("speedVal").innerHTML = `${kmh}<span>km/h</span>`;
+        applySpeedVisuals(kmh);
+        statusEl.textContent = "Aktiv";
+        updateNearestDisplay();
+        updateDistancesInDom();
+      }, err => {
+        statusEl.textContent = `GPS-Fehler: ${err.message}`;
+      }, { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 });
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
     render();
+    startGps();
   </script>
 </body>
 </html>
